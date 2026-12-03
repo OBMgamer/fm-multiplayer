@@ -580,7 +580,7 @@ function seiteTransfers(el) {
   const merk = sessionStorageGet("tr_verein") || "";
   el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Transferbilanz</h2>
       <select id="trSel">${vOpt.map(o => `<option value="${esc(o.w)}" ${String(o.w) === merk ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>
-      <div id="trKopf" class="trkopf"></div></div>
+      <div id="trKopf" class="trkopf"></div><div id="trKopf2" class="trkopf" style="margin-top:8px"></div></div>
     <div class="raster tr4">
       <div class="karte"><h2>Letzte Zugänge</h2><div id="trLZ"></div></div>
       <div class="karte"><h2>Teuerste Zugänge</h2><div id="trTZ"></div></div>
@@ -600,6 +600,12 @@ function seiteTransfers(el) {
     const kacheln = [["Zugänge", rein.length], ["Abgänge", raus.length], ["Ablösen bezahlt", euro(ausgaben)], ["Ablösen erhalten", euro(einnahmen)],
       ["Transferbilanz", `<span style="color:${einnahmen - ausgaben < 0 ? "var(--schlecht)" : "var(--gut)"}">${euro(einnahmen - ausgaben)}</span>`],
       ["Marktwert rein / raus", `${euro(summe(rein, x => x.wert))} / ${euro(summe(raus, x => x.wert))}`]].filter(k => k[0] !== "Marktwert rein / raus" || summe(l, x => x.wert) > 0);
+    // zweite Reihe: unter Zugänge die Sponsoreneinnahmen, unter Abgänge Nettoverschuldung und Transferschulden
+    const fz2 = f => { const w = vereine.map(x => num(x[f])).filter(x => isFinite(x) && x !== -1); return w.length ? euro(w.reduce((a, b) => a + b, 0)) : "–"; };
+    const reihe2 = [["Sponsoreneinnahmen (Saison)", fz2("sponsoren")], ["Nettoverschuldung", fz2("nettoschulden")], ["Transferschulden", fz2("transferschulden")]];
+    const kachel = ([t, x]) => `<div class="zahl"><div class="w">${x}</div><div class="l">${t}</div></div>`;
+    $("#trKopf2").innerHTML = kachel(reihe2[0]) + `<div style="display:grid;gap:8px">${kachel(reihe2[1])}${kachel(reihe2[2])}</div>`;
+    $("#trKopf2").style.gridTemplateColumns = $("#trKopf").style.gridTemplateColumns = window.innerWidth > 1100 ? `repeat(${kacheln.length},minmax(0,1fr))` : "";
     $("#trKopf").style.gridTemplateColumns = window.innerWidth > 1100 ? `repeat(${kacheln.length},minmax(0,1fr))` : "";
     $("#trKopf").innerHTML = kacheln.map(([t, x]) => `<div class="zahl"><div class="w">${x}</div><div class="l">${t}</div></div>`).join("");
     const betrag = t => isFinite(t.abloese) && t.abloese > 0 ? t.abloese : (isFinite(t.wert) ? t.wert : NaN);
