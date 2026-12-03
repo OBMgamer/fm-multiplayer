@@ -230,6 +230,13 @@ a:hover{color:var(--gold2)}
 .wappen.gross{width:26px;height:26px;vertical-align:-8px}
 .kopfbild{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-8px;margin-right:8px;background:var(--panel2);box-shadow:0 0 0 1px rgba(212,168,74,.3)}
 .duell{color:#ff5a86;font-weight:700}
+.bestenraster{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1300px){.bestenraster{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.bestenraster{grid-template-columns:1fr}}
+.bester{display:flex;align-items:center;gap:14px;padding:4px 0 12px;border-bottom:1px solid var(--linie);margin-bottom:4px}
+.bestbild{width:58px;height:58px;border-radius:50%;object-fit:cover;background:var(--panel2);box-shadow:0 0 0 2px var(--gold)}
+.bestname{font-family:var(--schmal);font-weight:600;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bestwert{margin-left:auto;font-family:var(--schmal);font-weight:700;font-size:24px;color:var(--gold2);white-space:nowrap}
 main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
 .kopf,nav{max-width:none}
 .farbband{max-width:none}
@@ -985,6 +992,31 @@ function errungenschaften(box) {
     { t: "Niederlagenserie", z: true, wert: z => z.r.niederlagen, zeige: z => z.r.niederlagen || "–" },
   ], zeilen, { sort: 1 });
 }
+// ---------------------------------------------------------------- Bestenlisten der Spieler aller Manager-Teams
+function bestenKaesten() {
+  const heute = D.tag || 0;
+  const sp = M.filter(m => m.v).flatMap(m => (m.v.spieler || []).filter(s => s.name && s.uid > 0).map(s => ({ ...s, verein: m.v.name, verein_uid: m.v.uid })));
+  const doppelt = new Set(); const alle = sp.filter(s => !doppelt.has(s.uid) && doppelt.add(s.uid));
+  const kaesten = [
+    ["Spiele (Saison)", s => statWert(s, "Appearances"), w => Math.round(w)],
+    ["Tore (Saison)", s => statWert(s, "Goals"), w => Math.round(w)],
+    ["Vorlagen (Saison)", s => statWert(s, "Assists"), w => Math.round(w)],
+    ["Notenschnitt (ab 3 Spielen)", s => statWert(s, "Appearances") >= 3 ? statWert(s, "AverageRating", "Rating") : NaN, w => w.toFixed(2)],
+    ["Ablösen gesamt (Karriere)", s => num(s.abloese_gesamt), w => euro(w)],
+    ["Tage beim Verein", s => s.seit_tag > 0 && heute > 0 ? heute - s.seit_tag : NaN, w => Math.round(w).toLocaleString("de-DE")],
+    ["Titel (Karriere)", s => num(s.titel), w => Math.round(w)],
+    ["Marktwert", s => geld(s.wert), w => euro(w)],
+  ];
+  return kaesten.map(([titel, f, fmt]) => {
+    const top = alle.map(s => ({ s, w: f(s) })).filter(x => isFinite(x.w) && x.w > 0).sort((a, b) => b.w - a.w).slice(0, 5);
+    if (!top.length) return karte(titel, '<div class="leer">Noch keine Daten.</div>');
+    const [eins, ...rest] = top;
+    return karte(titel, `<div class="bester"><img class="bestbild" src="${BILD("spieler", eins.s.uid) || SILHOUETTE}" alt="">
+        <div style="min-width:0"><div class="bestname">${esc(eins.s.name)}</div><div class="klein">${wappen(eins.s.verein_uid)}${esc(eins.s.verein)}</div></div>
+        <div class="bestwert">${fmt(eins.w)}</div></div>` +
+      rest.map((x, i) => `<div class="erg"><span class="nr" style="width:20px;color:var(--mute);font-size:12px">${i + 2}.</span><span class="t">${kopf(x.s.uid)}${esc(x.s.name)} <span class="klein">${esc(x.s.verein)}</span></span><span>${fmt(x.w)}</span></div>`).join(""));
+  }).join("");
+}
 function seiteRuhm(el) {
   const gesp = SPIELE.filter(s => s.gespielt && (trainer(s, "h") || trainer(s, "g")));
   const hoechster = gesp.map(s => { const th = trainer(s, "h"), tg = trainer(s, "g"); const d = s.ht - s.at; return { s, d: th && !tg ? d : !th && tg ? -d : Math.abs(d) }; }).sort((a, b) => b.d - a.d)[0];
@@ -995,6 +1027,7 @@ function seiteRuhm(el) {
   const liste = (arr, fmt) => arr.map((x, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t">${kopf(x.s.uid)}${esc(x.s.name)} <span class="klein">${esc(x.s.verein)}</span></span><span>${fmt(x.w)}</span></div>`).join("") || '<div class="leer">Noch keine Daten.</div>';
   const rekord = (t, x) => x ? `<div class="erg"><span class="t klein">${t}</span><span>${esc(x.heim)} ${x.ht}:${x.at} ${esc(x.gast)}</span></div>` : "";
   el.innerHTML = `<div class="karte" style="margin-bottom:16px"><h2>Errungenschaften</h2><div id="errTab"></div></div>
+    <div class="raster bestenraster" style="margin-bottom:16px">${bestenKaesten()}</div>
     <div class="karte" style="margin-bottom:16px"><h2>Spieler der Manager-Teams (Saison)</h2><div id="spTab"></div></div>
     <div class="raster r2" style="margin-top:16px">
       <div class="karte"><h2>Karrierebilanz der Manager</h2><div class="leiste"><select id="mgrSel">${M.map(m => `<option value="${m.idx}">${esc(m.name)}${m.v ? " – " + esc(m.v.name) : ""}</option>`).join("")}</select></div><div id="mgrBox"></div></div>
