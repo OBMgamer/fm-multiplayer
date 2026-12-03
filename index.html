@@ -225,6 +225,7 @@ a:hover{color:var(--gold2)}
 .zkopf .zname{font-family:var(--roemisch);letter-spacing:2px}
 :focus-visible{outline-color:var(--gold)}
 @media (max-width:820px){.logo{width:52px;height:52px}.kopf h1{font-size:24px;letter-spacing:2px}}
+main.breit{max-width:none;padding-left:28px;padding-right:28px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:820px){.stand .tagesdatum{font-size:21px}.kopf h1{font-size:25px}}
 </style>
@@ -338,6 +339,7 @@ function zeige(id) {
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   const el = $("#inhalt"); el.innerHTML = "";
+  el.classList.toggle("breit", s[0] === "uebersicht");
   try { s[2](el); minimierbar(el, s[0]); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
@@ -460,16 +462,7 @@ function seiteUebersicht(el) {
     return { m, ppg: sp > 0 ? pk / sp : NaN, pk, sp };
   }).sort((a, b) => (isNaN(b.ppg) ? -1 : b.ppg) - (isNaN(a.ppg) ? -1 : a.ppg));
   const zeit = H.ereignisse.slice(-6).reverse();
-  el.innerHTML = `<div class="karte"><h2>Manager</h2><div id="mgrTab"></div></div>
-    <div class="raster r2" style="margin-top:16px">
-      ${karte("Letzte Ergebnisse", letzte.map(s => ergZeile(s)).join("") || '<div class="leer">Noch keine Spiele.</div>')}
-      <div class="raster">
-        ${duelle.length ? karte("Anstehende Manager-Duelle", duelle.map(s => ergZeile(s)).join("")) : ""}
-        ${karte("Power-Ranking (Punkte pro Ligaspiel)", rang.slice(0, 10).map((r, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t"><span class="punkt" style="background:${r.m.farbe}"></span>${esc(r.m.name)} <span class="klein">${esc(r.m.v.name)}</span></span><span>${isNaN(r.ppg) ? "–" : r.ppg.toFixed(2)}</span></div>`).join(""))}
-        ${karte("Nächste Spiele", kommende.map(s => ergZeile(s)).join("") || '<div class="leer">Keine angesetzten Spiele.</div>')}
-        ${zeit.length ? karte("Transferticker", zeit.map(e => `<div class="erg"><span class="chip ${e.typ === "zugang" ? "ak" : ""}">${e.typ === "zugang" ? "Zugang" : "Abgang"}</span><span class="t">${esc(e.spieler)} <span class="klein">${esc(e.verein)}</span></span><span class="klein">${esc(e.wert ? geldText(e.wert) : "")}</span></div>`).join("")) : ""}
-      </div>
-    </div>`;
+  el.innerHTML = `<div class="karte"><h2>Manager</h2><div id="mgrTab"></div></div>`;
 
   const zahlOk = x => { const n = num(x); return isFinite(n) ? n : NaN; };
   const zeilen = M.map(m => {
@@ -494,7 +487,9 @@ function seiteUebersicht(el) {
     { t: "U", z: true, wert: r => r.d, zeige: r => st(r.d) },
     { t: "N", z: true, wert: r => r.l, zeige: r => st(r.l) },
     { t: "Siegquote", z: true, wert: r => r.quote, zeige: r => isFinite(r.quote) ? Math.round(r.quote) + " %" : "–" },
-    { t: "Tore", z: true, wert: r => r.diff, zeige: r => isFinite(r.tf) ? `${r.tf}:${r.tg}` : "–" },
+    { t: "Tore", z: true, wert: r => r.tf, zeige: r => st(r.tf) },
+    { t: "Gegentore", z: true, wert: r => isFinite(r.tg) ? -r.tg : NaN, zeige: r => st(r.tg) },
+    { t: "Diff", z: true, wert: r => r.diff, zeige: r => isFinite(r.diff) ? `<span style="color:${r.diff > 0 ? "var(--gut)" : r.diff < 0 ? "var(--schlecht)" : "inherit"}">${r.diff > 0 ? "+" : ""}${r.diff}</span>` : "–" },
     { t: "Form", wert: r => r.formPkt, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${r.form.map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
     { t: "Titel", z: true, wert: r => r.titel, zeige: r => st(r.titel) },
     { t: "Nächstes Spiel", wert: r => r.v.naechster_gegner || "", zeige: r => r.v.naechster_gegner ? `${esc(r.v.naechster_gegner)} <span class="klein">${esc(r.v.naechster_ort || "")}</span>` : "–" },
