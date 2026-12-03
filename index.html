@@ -812,11 +812,12 @@ function seiteTabellen(el) {
     let komplett = false;
     const plan = (Array.isArray(l.spielplan) ? l.spielplan : []).filter(s => s && s.heim && s.tag > 0);
     if (plan.length > 20) {
-      // kompletter Ligaspielplan (alle Vereine): Spiele innerhalb von 3 Tagen bilden einen Spieltag
+      // kompletter Ligaspielplan (alle Vereine): jeder Verein spielt einmal pro Spieltag -> n-tes Spiel = n. Spieltag
       komplett = true;
-      let nrSt = 0, startTag = -99;
+      const anz = {};
       plan.slice().sort((a, b) => a.tag - b.tag).forEach(s => {
-        if (s.tag - startTag > 3) { nrSt++; startTag = s.tag; }
+        const nrSt = Math.max(anz[s.heim] || 0, anz[s.gast] || 0) + 1;
+        anz[s.heim] = anz[s.gast] = nrSt;
         (tage[nrSt] ||= new Map()).set(s.heim + "|" + s.gast, { ...s, t: s.tag, gespielt: s.ht >= 0 && s.at >= 0 });
       });
     } else if (termine.length) {
