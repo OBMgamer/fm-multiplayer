@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FM27 Multiplayer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#141118; --bg2:#1b1722; --panel:#221d2b; --panel2:#2a2435; --linie:rgba(255,255,255,.07);
@@ -123,6 +125,62 @@ select{background:var(--panel2);color:var(--text);border:1px solid var(--linie);
 .fuss{color:var(--mute);font-size:12px;text-align:center;margin-top:30px}
 svg text{fill:var(--mute);font-size:11px;font-family:var(--schrift)}
 .keine-daten{max-width:640px;margin:80px auto;text-align:center;color:var(--mute)}
+
+/* ================= Design-Schicht: FM-Stil, hochwertiger ================= */
+:root{
+  --bg:#16121e; --bg2:#1b1625; --panel:#1f1a29; --panel2:#282135; --linie:rgba(236,230,248,.075);
+  --text:#efebf6; --mute:#9d95b0; --akzent:#8f5cff; --akzent2:#b99bff; --gut:#3fcf8e; --mittel:#e8c15a; --schlecht:#f0605d;
+  --radius:6px; --schrift:"Barlow","Segoe UI",system-ui,sans-serif; --schmal:"Barlow Semi Condensed","Barlow","Segoe UI",sans-serif;
+}
+html,body{font-size:15px;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{background:radial-gradient(1200px 500px at 15% -10%,rgba(143,92,255,.10),transparent 60%),var(--bg)}
+:focus-visible{outline:2px solid var(--akzent2);outline-offset:2px;border-radius:4px}
+header{background:none;padding:26px 28px 0;border-bottom:1px solid var(--linie)}
+.kopf h1{font-family:var(--schmal);font-weight:700;font-size:30px;letter-spacing:.2px}
+.kopf .unter{font-size:14px;margin-top:4px}
+.stand{text-align:right;line-height:1.2}
+.stand .tagesdatum{display:block;font-family:var(--schmal);font-weight:600;font-size:26px;color:var(--text);font-variant-numeric:tabular-nums}
+.stand .klein2{font-size:12.5px;color:var(--mute)}
+.farbband{display:flex;height:4px;max-width:1320px;margin:18px auto 0;border-radius:2px;overflow:hidden;gap:2px}
+.farbband span{flex:1;min-width:6px}
+nav{margin-top:6px;gap:4px}
+nav button{font-family:var(--schmal);font-weight:600;font-size:15.5px;text-transform:none;letter-spacing:.1px;padding:12px 14px 11px;border-bottom-width:2px}
+nav button.an{color:var(--text);border-bottom-color:var(--akzent)}
+main{padding-top:24px}
+h2{font-family:var(--schmal);font-weight:600;font-size:16.5px;text-transform:none;letter-spacing:.1px;color:var(--text);margin-bottom:12px}
+.karte{background:var(--panel);border:1px solid var(--linie);border-top-color:rgba(236,230,248,.11);border-radius:var(--radius);padding:16px 18px}
+.raster{gap:14px}
+.zahl{background:var(--panel2);border-radius:4px;padding:9px 11px}
+.zahl .w,.trkopf .zahl .w{font-family:var(--schmal);font-weight:600;font-size:21px;font-variant-numeric:tabular-nums}
+.zahl .l{text-transform:none;letter-spacing:0;font-size:12.5px;margin-top:1px}
+.gross{font-family:var(--schmal);font-weight:600}
+.mgr{padding-top:16px;padding-left:22px}
+.mgr .band{left:0;top:0;bottom:0;right:auto;width:4px;height:auto}
+.mgr .name{font-family:var(--schmal);font-size:21px;font-weight:700}
+.form span{width:22px;height:22px;border-radius:3px;font-family:var(--schmal);font-size:12.5px;color:#16121e}
+th{font-family:var(--schmal);font-size:13px;text-transform:none;letter-spacing:0;font-weight:600;padding:8px 8px}
+td{padding:6px 8px;height:32px}
+tr:nth-child(even) td{background:rgba(236,230,248,.022)}
+tbody tr:hover td{background:rgba(143,92,255,.08)}
+tr.mensch td{background:rgba(143,92,255,.12)}
+tr.mensch td:first-child{box-shadow:inset 3px 0 0 var(--zeilenfarbe,var(--akzent))}
+.erg{padding:7px 0}
+.erg .s{font-family:var(--schmal);font-weight:600;font-size:15px;border-radius:3px;min-width:50px;font-variant-numeric:tabular-nums}
+.chip{border-radius:3px;font-size:12px}
+select{background:var(--panel2);border-radius:4px;padding:7px 30px 7px 10px;font-family:var(--schrift);font-size:14px;appearance:none;-webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat;cursor:pointer}
+select:hover{border-color:rgba(143,92,255,.5)}
+.mini{border-radius:4px}
+.leer{font-style:normal}
+.fuss{margin-top:40px}
+.mgr .zahlen{gap:6px;margin:12px 0 10px}
+.mgr .zahl{padding:7px 8px}
+.mgr .zahl .w{font-size:19px}
+.mgr .zahl .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.mgr .verein{font-size:13.5px;margin-bottom:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (max-width:820px){.stand .tagesdatum{font-size:21px}.kopf h1{font-size:25px}}
 </style>
 </head>
 <body>
@@ -131,6 +189,7 @@ svg text{fill:var(--mute);font-size:11px;font-family:var(--schrift)}
     <div><h1 id="titel">FM27 Multiplayer</h1><div class="unter" id="untertitel"></div></div>
     <div class="stand" id="stand"></div>
   </div>
+  <div class="farbband" id="farbband" aria-hidden="true"></div>
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
@@ -243,7 +302,10 @@ function start() {
   $("#titel").textContent = D.titel || "FM27 Multiplayer";
   $("#untertitel").textContent = `${M.length} Manager · ${[...new Set(M.map(m => m.v && m.v.liga).filter(Boolean))].join(" · ")}`;
   const ex = D.exportiert ? new Date(D.exportiert) : null;
-  $("#stand").innerHTML = `Spieldatum <b>${esc(D.datum || "?")}</b>${D.saison ? ` · Saison <b>${esc(D.saison)}</b>` : ""}<br>aktualisiert ${ex ? ex.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "?"}`;
+  const dm = String(D.datum || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  const langDatum = dm ? new Date(Date.UTC(+dm[3], dm[2] - 1, +dm[1])).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (D.datum || "");
+  $("#stand").innerHTML = `<span class="tagesdatum">${esc(langDatum)}</span><span class="klein2">${D.saison ? "Saison " + esc(D.saison) + ", " : ""}aktualisiert ${ex ? ex.toLocaleString("de-DE", { dateStyle: "medium", timeStyle: "short" }) : "?"}</span>`;
+  $("#farbband").innerHTML = M.filter(m => m.v).map(m => `<span style="background:${m.farbe}" title="${esc(m.v.name)} – ${esc(m.name)}"></span>`).join("");
   $("#nav").innerHTML = SEITEN.map(s => `<button data-id="${s[0]}">${s[1]}</button>`).join("");
   $("#nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) zeige(b.dataset.id); });
   window.addEventListener("hashchange", () => zeige(location.hash.slice(1)));
@@ -334,8 +396,8 @@ function seiteUebersicht(el) {
       <div class="verein">${esc(v.name || "vereinslos")}${v.liga ? " · " + esc(v.liga) : ""}</div>
       <div class="zahlen">
         <div class="zahl"><div class="w">${v.platz > 0 ? v.platz + "." : "–"}</div><div class="l">Platz</div></div>
-        <div class="zahl"><div class="w" style="font-size:16px">${g > 0 && isFinite(w) ? `${w}-${d}-${l}` : "–"}</div><div class="l">S-U-N</div></div>
-        <div class="zahl"><div class="w">${quote}</div><div class="l">Siegquote</div></div>
+        <div class="zahl"><div class="w">${g > 0 && isFinite(w) ? `${w}-${d}-${l}` : "–"}</div><div class="l">S/U/N</div></div>
+        <div class="zahl"><div class="w">${quote}</div><div class="l">Quote</div></div>
         <div class="zahl"><div class="w">${ok(m.titel_anzahl) ? m.titel_anzahl : "–"}</div><div class="l">Titel</div></div>
       </div>
       ${form ? `<div class="klein">Letzte Spiele</div><div class="form">${form}</div>` : ""}
@@ -357,7 +419,7 @@ function seiteUebersicht(el) {
       ${karte("Letzte Ergebnisse", letzte.map(s => ergZeile(s)).join("") || '<div class="leer">Noch keine Spiele.</div>')}
       <div class="raster">
         ${duelle.length ? karte("Anstehende Manager-Duelle", duelle.map(s => ergZeile(s)).join("")) : ""}
-        ${karte("Power-Ranking (Punkte pro Ligaspiel)", rang.map((r, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t"><span class="punkt" style="background:${r.m.farbe}"></span>${esc(r.m.name)} <span class="klein">${esc(r.m.v.name)}</span></span><span>${isNaN(r.ppg) ? "–" : r.ppg.toFixed(2)}</span></div>`).join(""))}
+        ${karte("Power-Ranking (Punkte pro Ligaspiel)", rang.slice(0, 10).map((r, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t"><span class="punkt" style="background:${r.m.farbe}"></span>${esc(r.m.name)} <span class="klein">${esc(r.m.v.name)}</span></span><span>${isNaN(r.ppg) ? "–" : r.ppg.toFixed(2)}</span></div>`).join(""))}
         ${karte("Nächste Spiele", kommende.map(s => ergZeile(s)).join("") || '<div class="leer">Keine angesetzten Spiele.</div>')}
         ${zeit.length ? karte("Transferticker", zeit.map(e => `<div class="erg"><span class="chip ${e.typ === "zugang" ? "ak" : ""}">${e.typ === "zugang" ? "Zugang" : "Abgang"}</span><span class="t">${esc(e.spieler)} <span class="klein">${esc(e.verein)}</span></span><span class="klein">${esc(e.wert ? geldText(e.wert) : "")}</span></div>`).join("")) : ""}
       </div>
