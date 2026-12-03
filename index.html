@@ -54,6 +54,13 @@ details.karte>.klappinhalt{padding:0 18px 16px}
 .trz .betrag{white-space:nowrap;font-weight:600;font-size:13px}
 @media (max-width:1100px){.tr4{grid-template-columns:repeat(2,minmax(0,1fr))}.trkopf{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.tr4{grid-template-columns:1fr}.trkopf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mini{background:none;border:1px solid var(--linie);color:var(--mute);border-radius:6px;width:24px;height:24px;line-height:20px;font-size:15px;cursor:pointer;padding:0;flex:0 0 auto;margin-left:8px}
+.mini:hover{color:var(--text);border-color:var(--akzent)}
+.karte>h2.mitmini{display:flex;align-items:center;justify-content:space-between}
+.karte.zu>:not(h2):not(.ddkopf){display:none}
+.karte.zu>.ddkopf{margin-bottom:0}
+.karte.zu>.ddkopf select{display:none}
+.karte.zu>h2{margin-bottom:0}
 .klappleiste{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
 .klappleiste button{background:var(--panel2);color:var(--mute);border:1px solid var(--linie);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .klappleiste button:hover{color:var(--text)}
@@ -226,7 +233,7 @@ function zeige(id) {
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   const el = $("#inhalt"); el.innerHTML = "";
-  try { s[2](el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+  try { s[2](el); minimierbar(el, s[0]); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
 function start() {
@@ -287,6 +294,21 @@ function klappMerken(el) {
   l.onclick = e => { const b = e.target.closest("button"); if (!b) return; el.querySelectorAll("details[data-k]").forEach(d => d.open = b.dataset.a === "auf"); };
 }
 const klappLeiste = `<div class="klappleiste"><button data-a="auf">Alle aufklappen</button><button data-a="zu">Alle zuklappen</button></div>`;
+/** jeder Kasten mit Überschrift bekommt einen Knopf zum Minimieren; Zustand bleibt im Browser gespeichert */
+function minimierbar(el, seite) {
+  const lese = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const schreibe = (k, w) => { try { localStorage.setItem(k, w); } catch { } };
+  el.querySelectorAll(".karte").forEach(k => {
+    const h = k.querySelector(":scope > h2, :scope > .ddkopf > h2"); if (!h || k.querySelector(":scope .mini")) return;
+    const key = "fm_zu_" + seite + "_" + h.textContent.replace(/\(.*?\)/g, "").trim();
+    const b = document.createElement("button"); b.className = "mini"; b.type = "button";
+    const setze = zu => { k.classList.toggle("zu", zu); b.textContent = zu ? "+" : "–"; b.title = zu ? "Aufklappen" : "Minimieren"; };
+    b.onclick = e => { e.stopPropagation(); const zu = !k.classList.contains("zu"); setze(zu); schreibe(key, zu ? "1" : "0"); };
+    if (h.parentElement.classList.contains("ddkopf")) { const box = document.createElement("div"); box.style.cssText = "display:flex;align-items:center;gap:0;margin-left:auto"; const sel = h.parentElement.querySelector("select"); if (sel) box.appendChild(sel); box.appendChild(b); h.parentElement.appendChild(box); }
+    else { h.classList.add("mitmini"); h.appendChild(b); }
+    setze(lese(key) === "1");
+  });
+}
 function karte(titel, html, extra = "") { return `<div class="karte ${extra}">${titel ? `<h2>${titel}</h2>` : ""}${html}</div>`; }
 function vereinsAuswahl(el, beiWechsel, alle = false) {
   const liste = alle ? V.filter(v => v.name) : M.filter(m => m.v).map(m => m.v);
@@ -485,10 +507,9 @@ function seiteTabellen(el) {
   const ligen = LIGEN.filter(l => Array.isArray(l.tabelle));
   if (!ligen.length) { el.innerHTML = karte("", '<div class="leer">Noch keine Ligadaten.</div>'); return; }
   const vereine = M.filter(m => m.v);
-  el.innerHTML = `<div class="leiste"><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
-    <div class="karte" style="margin-bottom:22px"><div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
-    <h2>Spielplan</h2><div class="leiste"><select id="spSel">${vereine.map(m => `<option value="${m.v.idx}">${esc(m.v.name)} – ${esc(m.name)}</option>`).join("")}</select></div>
-    <div class="karte" id="spListe"></div>`;
+  el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Ligatabelle</h2><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
+      <div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
+    <div class="karte"><div class="ddkopf"><h2>Spielplan</h2><select id="spSel">${vereine.map(m => `<option value="${m.v.idx}">${esc(m.v.name)} – ${esc(m.name)}</option>`).join("")}</select></div><div id="spListe"></div></div>`;
   const ligaSel = $("#ligaSel"), spSel = $("#spSel");
   const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
   const gS = sessionStorageGet("spielplan"); if (gS && vereine.some(m => String(m.v.idx) === gS)) spSel.value = gS;
@@ -527,7 +548,7 @@ function statWert(s, ...muster) {
   return NaN;
 }
 function seiteKader(el) {
-  el.innerHTML = `<div class="leiste" id="ka"></div><div class="raster r3" id="kz" style="margin-bottom:16px"></div><div class="karte"><div id="kt"></div></div>`;
+  el.innerHTML = `<div class="leiste" id="ka"></div><div class="raster r3" id="kz" style="margin-bottom:16px"></div><div class="karte"><h2>Spieler</h2><div id="kt"></div></div>`;
   vereinsAuswahl($("#ka"), v => {
     const sp = (v.spieler || []).filter(s => s.name);
     const wert = sp.reduce((a, s) => a + (geld(s.wert) || 0), 0);
