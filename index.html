@@ -293,7 +293,7 @@ let M = [], V = [], VIDX = {}, VUID = {}, LIGEN = [], SPIELE = [], MGRNAME = new
 function vorbereiten() {
   V = (D.vereine || []);
   V.forEach(v => { VIDX[v.idx] = v; if (v.uid > 0) VUID[v.uid] = v; });
-  M = (D.manager || []).filter(m => m.name).map((m, i) => {
+  M = (D.manager || []).filter(m => m.name && !(/^\(.*\)$/.test(m.name.trim()) && !(m.team >= 0)) && !(String(m.nation || "").startsWith("nation#") && !(m.alter > 0))).map((m, i) => {
     const v = VIDX[m.team] || null;
     return { ...m, v, farbe: farbe(v && v.farbe1, PALETTE[i % PALETTE.length]) };
   });
