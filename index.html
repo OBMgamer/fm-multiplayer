@@ -219,10 +219,10 @@ function feld(obj, ...namen) { if (!obj) return undefined; for (const n of namen
 // ---------------------------------------------------------------- Navigation
 const SEITEN = [
   ["uebersicht", "Übersicht", seiteUebersicht], ["zeitung", "Zeitung", seiteZeitung], ["duelle", "Duelle", seiteDuelle],
-  ["tabellen", "Tabellen", seiteTabellen], ["kader", "Kader", seiteKader], ["transfers", "Transfers", seiteTransfers],
-  ["finanzen", "Finanzen", seiteFinanzen], ["ruhm", "Ruhmeshalle", seiteRuhm],
+  ["tabellen", "Tabellen", seiteTabellen], ["kader", "Kader", seiteKader], ["transfers", "Transfers & Finanzen", seiteTransfers], ["ruhm", "Ruhmeshalle", seiteRuhm],
 ];
 function zeige(id) {
+  if (id === "finanzen") id = "transfers";
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   const el = $("#inhalt"); el.innerHTML = "";
@@ -586,7 +586,9 @@ function seiteTransfers(el) {
       <div class="karte"><h2>Teuerste Zugänge</h2><div id="trTZ"></div></div>
       <div class="karte"><h2>Letzte Abgänge</h2><div id="trLA"></div></div>
       <div class="karte"><h2>Teuerste Abgänge</h2><div id="trTA"></div></div>
-    </div>`;
+    </div>
+    <div id="finBereich" style="margin-top:16px"></div>`;
+  seiteFinanzen($("#finBereich"), true);
   const zeichne = () => {
     const w = $("#trSel").value; sessionStorageSet("tr_verein", w);
     const v = w ? VIDX[w] : null;
@@ -612,7 +614,8 @@ function seiteTransfers(el) {
     $("#trLA").innerHTML = neueste(raus).map(zeile).join("") || leer;
     $("#trTA").innerHTML = teuerste(raus).map(zeile).join("") || leer;
   };
-  $("#trSel").onchange = zeichne; zeichne();
+  $("#trSel").onchange = () => { zeichne(); const f = $("#finSel"); if (f) { f.value = $("#trSel").value; f.onchange(); } };
+  zeichne();
 }
 
 function generischeTabelle(liste, max = 50) {
@@ -628,14 +631,14 @@ function schoen(k) {
 }
 
 // ---------------------------------------------------------------- Finanzen
-function seiteFinanzen(el) {
+function seiteFinanzen(el, eingebettet = false) {
   const mv = M.filter(m => m.v);
   const kw = v => (v.spieler || []).reduce((a, s) => a + (geld(s.wert) || 0), 0);
   const zahl = x => isFinite(x) && x !== -1 ? x : NaN;
   const vOpt = [{ w: "", t: "Alle Manager-Vereine" }, ...mv.map(m => ({ w: m.v.idx, t: m.v.name + " – " + m.name }))];
-  const merk = sessionStorageGet("fin_verein") || "";
+  const merk = eingebettet ? (sessionStorageGet("tr_verein") || "") : (sessionStorageGet("fin_verein") || "");
   el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Finanzen</h2>
-      <select id="finSel">${vOpt.map(o => `<option value="${esc(o.w)}" ${String(o.w) === merk ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>
+      <select id="finSel" ${eingebettet ? 'style="display:none"' : ""}>${vOpt.map(o => `<option value="${esc(o.w)}" ${String(o.w) === merk ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>
       <div id="finInhalt"></div></div>
     <div class="karte"><h2 id="kurveTitel">Kontostand im Verlauf</h2><div id="kurve"></div></div>`;
   const zeichne = () => {
