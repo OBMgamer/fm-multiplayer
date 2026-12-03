@@ -229,6 +229,7 @@ a:hover{color:var(--gold2)}
 .erg .t.r .wappen{margin:0 0 0 7px}
 .wappen.gross{width:26px;height:26px;vertical-align:-8px}
 .kopfbild{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-8px;margin-right:8px;background:var(--panel2);box-shadow:0 0 0 1px rgba(212,168,74,.3)}
+.duell{color:#ff5a86;font-weight:700}
 main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
 .kopf,nav{max-width:none}
 .farbband{max-width:none}
@@ -506,8 +507,21 @@ function seiteUebersicht(el) {
     { t: "Diff", z: true, wert: r => r.diff, zeige: r => isFinite(r.diff) ? `<span style="color:${r.diff > 0 ? "var(--gut)" : r.diff < 0 ? "var(--schlecht)" : "inherit"}">${r.diff > 0 ? "+" : ""}${r.diff}</span>` : "–" },
     { t: "Form", wert: r => r.formPkt, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${r.form.map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
     { t: "Titel", z: true, wert: r => r.titel, zeige: r => st(r.titel) },
-    { t: "Nächstes Spiel", wert: r => r.v.naechster_gegner || "", zeige: r => r.v.naechster_gegner ? `${esc(r.v.naechster_gegner)} <span class="klein">${esc(r.v.naechster_ort || "")}</span>` : "–" },
+    { t: "Nächstes Spiel", wert: r => (naechstes(r.v).duell ? "0" : "1") + (naechstes(r.v).name || ""), zeige: r => {
+        const n = naechstes(r.v); if (!n.name) return "–";
+        const gm = n.duell ? mgrVonVerein(n.name) : null;
+        return `${wappen(n.uid)}<span${n.duell ? ` class="duell" title="Manager-Duell gegen ${esc(gm ? gm.name : "")}"` : ""}>${esc(n.name)}</span> <span class="klein">${esc(r.v.naechster_ort || "")}${gm ? " · gegen " + esc(gm.name) : ""}</span>`;
+      } },
   ], zeilen, { sort: 3 });
+}
+/** nächster Gegner eines Vereins (aus dem Spielplan, sonst aus FMs "nächstes Spiel"), inkl. Wappen-ID und ob es ein Manager-Duell ist */
+function naechstes(v) {
+  if (!v || !v.name) return {};
+  const s = SPIELE.filter(x => !x.gespielt && (x.heim === v.name || x.gast === v.name) && x.t >= (D.tag || 0)).sort((a, b) => a.t - b.t)[0];
+  let name = v.naechster_gegner, uid = 0;
+  if (s && (!name || name === (s.heim === v.name ? s.gast : s.heim))) { name = s.heim === v.name ? s.gast : s.heim; uid = s.heim === v.name ? s.gast_uid : s.heim_uid; }
+  if (!uid && name) { const t = V.find(x => x.name === name); if (t) uid = t.uid; }
+  return { name, uid, duell: !!name && istMensch(name, uid) };
 }
 function tabZeileVon(v) {
   const lg = LIGEN.find(l => l.idx === v.liga_idx) || LIGEN.find(l => l.name === v.liga);
