@@ -893,6 +893,64 @@ function kurve(el, reihen) {
 }
 
 // ---------------------------------------------------------------- Ruhmeshalle
+// ---------------------------------------------------------------- Errungenschaften (Trophäen + Rekorde je Manager)
+const POKALARTEN = [
+  ["cl", "Champions League", n => /champions league/i.test(n) && !/afc|caf|concacaf|women|frauen/i.test(n)],
+  ["el", "Europa League", n => /europa league/i.test(n)],
+  ["ecl", "Conference League", n => /conference league/i.test(n)],
+  ["cwm", "Klub-WM", n => /klub-?w(m|elt)|club world|fifa.*(klub|club)/i.test(n)],
+  ["usc", "UEFA Super Cup", n => /uefa.*super ?-?cup|uefa-supercup/i.test(n)],
+  ["ic", "Intercontinental", n => /inter-?kontinental|intercontinental/i.test(n)],
+  ["nsc", "Supercup", n => /super ?-?(cup|copa|coppa|taça|coupe)|supercopa|supercoppa|supertaça|trophée des champions|community shield|johan cruijff schaal/i.test(n)],
+  ["pokal", "Pokale", n => /pokal|cup|copa|coppa|taça|coupe|beker|kupa|puchar|shield/i.test(n)],
+  ["liga", "Meisterschaften", n => true],
+];
+function pokalArt(name) { for (const [k, , f] of POKALARTEN) if (f(name || "")) return k; return "liga"; }
+const jahrVon = t => { const m = String(t || "").match(/(19|20|21)\d{2}/); return m ? +m[0] : 0; };
+function trophaeen(m) {
+  const z = Object.fromEntries(POKALARTEN.map(p => [p[0], 0]));
+  // Amtszeiten: Verein-UID -> Saison-Startjahre (aus FMs Manager-Stationen)
+  const amt = {};
+  (Array.isArray(m.jobs) ? m.jobs : []).forEach(j => { const u = (j.ManagerHistoryTeam || {}).uid, y = jahrVon(j.ManagerHistoryYear); if (u && y) (amt[u] ||= new Set()).add(y); });
+  V.forEach(v => {
+    const jahre = amt[v.uid]; if (!jahre || !Array.isArray(v.erfolge)) return;
+    v.erfolge.forEach(r => {
+      if (!r || typeof r !== "object") return;
+      const art = pokalArt(nm(r.Competition));
+      const siege = Array.isArray(r.Winners) ? r.Winners : [];
+      siege.forEach(w => { const y = jahrVon(typeof w === "object" ? (w.Year || w.Season || nm(w) || JSON.stringify(w)) : w); if (y && (jahre.has(y) || jahre.has(y - 1))) z[art]++; });
+    });
+  });
+  return z;
+}
+function rekorde(m) {
+  const sp = SPIELE.filter(s => s.gespielt && !/test|freundschaft|friendl/i.test(s.wettbewerb || "") && (trainer(s, "h") === m.name || trainer(s, "g") === m.name)).sort((a, b) => a.t - b.t);
+  const sicht = s => { const h = trainer(s, "h") === m.name; return { s, f: h ? s.ht : s.at, g: h ? s.at : s.ht, geg: h ? s.gast : s.heim, geg_uid: h ? s.gast_uid : s.heim_uid }; };
+  const l = sp.map(sicht);
+  const best = (arr, f) => arr.reduce((a, x) => (a == null || f(x) > f(a) ? x : a), null);
+  const sieg = best(l.filter(x => x.f > x.g), x => (x.f - x.g) * 100 + x.f);
+  const nied = best(l.filter(x => x.f < x.g), x => (x.g - x.f) * 100 + x.g);
+  const torreich = best(l, x => x.f + x.g);
+  const serie = bed => { let max = 0, akt = 0; l.forEach(x => { if (bed(x)) { akt++; max = Math.max(max, akt); } else akt = 0; }); return max; };
+  return { sieg, nied, torreich, siege: serie(x => x.f > x.g), ungeschlagen: serie(x => x.f >= x.g), niederlagen: serie(x => x.f < x.g), anzahl: l.length };
+}
+function errungenschaften(box) {
+  const zeilen = M.map(m => ({ m, t: trophaeen(m), r: rekorde(m) }));
+  zeilen.forEach(z => z.summe = Object.values(z.t).reduce((a, b) => a + b, 0));
+  const spiel = x => x ? `${wappen(x.geg_uid)}<b>${x.f}:${x.g}</b> <span class="klein">${esc(x.geg)}</span>` : "–";
+  const zahlSp = (k, t) => ({ t, z: true, wert: z => z.t[k], zeige: z => z.t[k] ? `<b style="color:var(--gold2)">${z.t[k]}</b>` : '<span class="klein">0</span>' });
+  sortTabelle(box, [
+    { t: "Manager", wert: z => z.m.name, zeige: z => `${wappen((z.m.v || {}).uid, true)}<b>${esc(z.m.name)}</b>` },
+    ...POKALARTEN.map(([k, t]) => zahlSp(k, t)).sort((a, b) => ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === a.t)[0]) - ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === b.t)[0])),
+    { t: "Titel gesamt", z: true, wert: z => z.summe, zeige: z => `<b>${z.summe}</b>` },
+    { t: "Höchster Sieg", wert: z => z.r.sieg ? (z.r.sieg.f - z.r.sieg.g) * 100 + z.r.sieg.f : -1, zeige: z => spiel(z.r.sieg) },
+    { t: "Torreichstes Spiel", wert: z => z.r.torreich ? z.r.torreich.f + z.r.torreich.g : -1, zeige: z => spiel(z.r.torreich) },
+    { t: "Höchste Niederlage", wert: z => z.r.nied ? (z.r.nied.g - z.r.nied.f) * 100 + z.r.nied.g : -1, zeige: z => spiel(z.r.nied) },
+    { t: "Siegesserie", z: true, wert: z => z.r.siege, zeige: z => z.r.siege || "–" },
+    { t: "Ungeschlagen", z: true, wert: z => z.r.ungeschlagen, zeige: z => z.r.ungeschlagen || "–" },
+    { t: "Niederlagenserie", z: true, wert: z => z.r.niederlagen, zeige: z => z.r.niederlagen || "–" },
+  ], zeilen, { sort: 10 });
+}
 function seiteRuhm(el) {
   const gesp = SPIELE.filter(s => s.gespielt && (trainer(s, "h") || trainer(s, "g")));
   const hoechster = gesp.map(s => { const th = trainer(s, "h"), tg = trainer(s, "g"); const d = s.ht - s.at; return { s, d: th && !tg ? d : !th && tg ? -d : Math.abs(d) }; }).sort((a, b) => b.d - a.d)[0];
@@ -902,17 +960,12 @@ function seiteRuhm(el) {
   const top = (f, n = 5) => spieler.map(s => ({ s, w: f(s) })).filter(x => !isNaN(x.w) && x.w > 0).sort((a, b) => b.w - a.w).slice(0, n);
   const liste = (arr, fmt) => arr.map((x, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t">${kopf(x.s.uid)}${esc(x.s.name)} <span class="klein">${esc(x.s.verein)}</span></span><span>${fmt(x.w)}</span></div>`).join("") || '<div class="leer">Noch keine Daten.</div>';
   const rekord = (t, x) => x ? `<div class="erg"><span class="t klein">${t}</span><span>${esc(x.heim)} ${x.ht}:${x.at} ${esc(x.gast)}</span></div>` : "";
-  el.innerHTML = `<div class="raster r3">
-      ${karte("Titelsammlung der Manager", M.slice().sort((a, b) => (b.titel_anzahl || 0) - (a.titel_anzahl || 0)).slice(0, 8).map(m => `<div class="erg"><span class="t">${wappen((m.v || {}).uid)}${esc(m.name)}</span><span class="gross" style="font-size:18px">${ok(m.titel_anzahl) ? m.titel_anzahl : "–"}</span></div>`).join(""))}
-      ${karte("Torjäger der Manager-Teams (Saison)", liste(top(s => statWert(s, "Goals")), w => Math.round(w)))}
-      ${karte("Wertvollste Spieler", liste(top(s => geld(s.wert)), w => euro(w)))}
-      ${karte("Beste Vorlagengeber (Saison)", liste(top(s => statWert(s, "Assists")), w => Math.round(w)))}
-      ${karte("Rekordspiele", [rekord("Höchster Sieg", hoechster && hoechster.d > 0 ? hoechster.s : null), rekord("Torreichstes Spiel", torreich), zuschauer && zuschauer.zuschauer > 0 ? `<div class="erg"><span class="t klein">Zuschauerrekord</span><span>${esc(zuschauer.heim)} – ${esc(zuschauer.gast)} · ${zuschauer.zuschauer.toLocaleString("de-DE")}</span></div>` : ""].join("") || '<div class="leer">Noch keine Spiele.</div>')}
-    </div>
+  el.innerHTML = `<div class="karte" style="margin-bottom:16px"><h2>Errungenschaften</h2><div id="errTab"></div></div>
     <div class="raster r2" style="margin-top:16px">
       <div class="karte"><h2>Karrierebilanz der Manager</h2><div class="leiste"><select id="mgrSel">${M.map(m => `<option value="${m.idx}">${esc(m.name)}${m.v ? " – " + esc(m.v.name) : ""}</option>`).join("")}</select></div><div id="mgrBox"></div></div>
       <div class="karte"><h2>Liga-Historie</h2><div class="leiste"><select id="histSel">${LIGEN.filter(l => (l.historie || []).length || (l.awards || []).length).map(l => `<option value="${l.idx}">${esc(l.name)}</option>`).join("")}</select></div><div id="histBox"></div></div>
     </div>`;
+  errungenschaften($("#errTab"));
   const mgrSel = $("#mgrSel"), histSel = $("#histSel");
   const gM = sessionStorageGet("karriere"); if (gM && M.some(m => String(m.idx) === gM)) mgrSel.value = gM;
   const gH = sessionStorageGet("historie"); if (gH && [...histSel.options].some(o => o.value === gH)) histSel.value = gH;
