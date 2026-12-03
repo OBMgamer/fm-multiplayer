@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FM27 Multiplayer</title>
+<title>Veni Vidi Vici</title>
+<link rel="icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&family=Cinzel:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#141118; --bg2:#1b1722; --panel:#221d2b; --panel2:#2a2435; --linie:rgba(255,255,255,.07);
@@ -179,60 +180,47 @@ select:hover{border-color:rgba(143,92,255,.5)}
 .mgr .zahl .w{font-size:19px}
 .mgr .zahl .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .mgr .verein{font-size:13.5px;margin-bottom:2px}
-/* ================= Variante: Kicker-Heft (Sportmagazin auf Papier) ================= */
+/* ================= Veni Vidi Vici: Lila (primär), Gold (sekundär), Rot (tertiär) ================= */
 :root{
-  --bg:#f5f4f0; --bg2:#ecebe6; --panel:#ffffff; --panel2:#efeee9; --linie:#dcdad3;
-  --text:#151515; --mute:#66645e; --akzent:#d3121b; --akzent2:#a30d14; --gut:#1f8a4c; --mittel:#c79100; --schlecht:#d3121b;
-  --radius:0px; --schmal:"Oswald","Barlow Semi Condensed",sans-serif;
+  --bg:#150b22; --panel:#1e1130; --panel2:#2a1840; --linie:rgba(212,168,74,.14);
+  --text:#f3eefb; --mute:#a897c2; --akzent:#8b4fe0; --akzent2:#b98cff; --gold:#d6ac52; --gold2:#f3d58a; --rot:#c8174f;
+  --gut:#3fcf8e; --mittel:#e6b94a; --schlecht:#e0325f;
+  --roemisch:"Cinzel","Trajan Pro",Georgia,serif;
 }
-body{background:var(--bg);color:var(--text)}
-a{color:var(--text)}
-a:hover{color:var(--akzent)}
-header{background:var(--akzent);border-bottom:0;padding:22px 28px 0;color:#fff}
-.kopf h1{font-family:var(--schmal);font-weight:700;font-size:40px;text-transform:uppercase;letter-spacing:.5px;line-height:1;color:#fff}
-.kopf .unter{color:rgba(255,255,255,.85)}
-.stand .tagesdatum{font-family:var(--schmal);color:#fff;font-size:28px}
-.stand .klein2,.stand{color:rgba(255,255,255,.85)}
-.farbband{height:6px;margin-top:16px;border-radius:0;gap:0;outline:2px solid #fff}
-nav{background:#151515;margin:16px -28px 0;padding:0 28px;max-width:none}
-nav button{color:#cfcfcf;font-family:var(--schmal);font-weight:500;text-transform:uppercase;letter-spacing:.6px;font-size:15px;border-bottom:4px solid transparent;padding:13px 14px 10px}
-nav button:hover{color:#fff}
-nav button.an{color:#fff;border-bottom-color:var(--akzent);background:#2a2a2a}
-h2{font-family:var(--schmal);font-weight:600;font-size:19px;text-transform:uppercase;letter-spacing:.3px;color:var(--text);border-bottom:3px solid var(--text);padding-bottom:5px;margin-bottom:12px}
-.ddkopf{border-bottom:3px solid var(--text);padding-bottom:6px}
-.ddkopf h2{border-bottom:0;padding-bottom:0}
-.karte{background:var(--panel);border:0;border-top:5px solid var(--akzent);border-radius:0;box-shadow:0 1px 0 var(--linie)}
-.karte.zu>h2,.karte.zu>.ddkopf{border-bottom:0;padding-bottom:0}
-.zahl{background:var(--panel2);border-radius:0;border-left:3px solid var(--text)}
-.zahl .w,.trkopf .zahl .w,.mgr .zahl .w{font-family:var(--schmal);font-weight:700;color:var(--text)}
-.zahl .l{color:var(--mute)}
-.mgr{border-top-color:var(--text)}
-.mgr .name{font-family:var(--schmal);text-transform:uppercase;font-size:23px;letter-spacing:.3px}
-.mgr .band{width:6px}
-.form span{border-radius:0;color:#fff;font-family:var(--schmal)}
-.S{background:var(--gut)}.U{background:#8a8a8a}.N{background:var(--schlecht)}
-th{font-family:var(--schmal);font-weight:600;text-transform:uppercase;font-size:13px;color:var(--text);border-bottom:2px solid var(--text)}
-td{border-bottom:1px solid var(--linie);color:var(--text)}
-tr:nth-child(even) td{background:#f7f6f2}
-tbody tr:hover td{background:#fdeceb}
-tr.mensch td{background:#fbe3e2}
-tr.mensch td:first-child{box-shadow:inset 4px 0 0 var(--akzent)}
-.erg{border-bottom:1px solid var(--linie)}
-.erg .s{background:var(--text);color:#fff;border-radius:0;font-family:var(--schmal);font-weight:600}
-.chip{background:var(--panel2);color:var(--text);border-radius:0}
-.chip.ak{background:var(--akzent);color:#fff}
-select{background-color:#fff;color:var(--text);border:2px solid var(--text);border-radius:0;font-weight:600}
-select:hover{border-color:var(--akzent)}
-.mini{border:2px solid var(--text);color:var(--text);border-radius:0;background:#fff}
-.mini:hover{background:var(--akzent);border-color:var(--akzent);color:#fff}
-.klein,.leer{color:var(--mute)}
-.balken{background:var(--panel2);border-radius:0}
-.zeitung{border-top:5px solid var(--akzent);border-radius:0}
-.mehr{color:var(--akzent)}
-svg text{fill:var(--mute)}
-svg line{stroke:#e2e0da}
-:focus-visible{outline-color:var(--akzent)}
-@media (max-width:820px){.kopf h1{font-size:30px}nav{margin-left:-14px;margin-right:-14px;padding:0 14px}}
+body{background:radial-gradient(900px 420px at 50% -120px,rgba(139,79,224,.32),transparent 70%),radial-gradient(1400px 700px at 50% 0,#24113b 0,var(--bg) 60%) fixed,var(--bg)}
+header{border-bottom:1px solid var(--linie);padding-top:22px}
+.kopf{align-items:center}
+.kopf>div:first-child{display:flex;align-items:center;gap:16px}
+.logo{width:74px;height:74px;object-fit:contain;filter:drop-shadow(0 4px 14px rgba(139,79,224,.45))}
+.kopf h1{font-family:var(--roemisch);font-weight:700;font-size:36px;letter-spacing:4px;line-height:1.05;
+  background:linear-gradient(180deg,var(--gold2) 0%,var(--gold) 55%,#9c7428 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.kopf .unter{color:var(--mute);letter-spacing:.2px}
+.stand .tagesdatum{color:var(--gold2)}
+.farbband{outline:1px solid rgba(212,168,74,.35);border-radius:0;height:4px}
+nav button.an{color:var(--gold2);border-bottom-color:var(--gold)}
+nav button:hover{color:var(--gold2)}
+h2{color:var(--gold2)}
+.karte{background:linear-gradient(180deg,rgba(255,255,255,.025),transparent 120px),var(--panel);border-color:var(--linie);border-top:1px solid rgba(212,168,74,.38)}
+.zahl{background:var(--panel2);border-left:2px solid var(--akzent)}
+.zahl .w,.trkopf .zahl .w,.mgr .zahl .w{color:var(--text)}
+.mgr .name{color:var(--text)}
+.erg .s{background:var(--panel2);color:var(--gold2);border:1px solid rgba(212,168,74,.25)}
+tr.mensch td{background:rgba(139,79,224,.16)}
+tr.mensch td:first-child{box-shadow:inset 3px 0 0 var(--gold)}
+tbody tr:hover td{background:rgba(212,168,74,.07)}
+th{color:var(--gold)}
+.chip.ak{background:rgba(200,23,79,.22);color:#ff9bbb}
+.N{background:var(--rot)}
+select{border-color:rgba(212,168,74,.3)}
+select:hover,.mini:hover{border-color:var(--gold)}
+.mini:hover{color:var(--gold2)}
+.mehr{color:var(--gold2)}
+a:hover{color:var(--gold2)}
+.zeitung{border-top:4px solid var(--rot)}
+.zeitung .dach{color:var(--rot)}
+.zkopf .zname{font-family:var(--roemisch);letter-spacing:2px}
+:focus-visible{outline-color:var(--gold)}
+@media (max-width:820px){.logo{width:52px;height:52px}.kopf h1{font-size:24px;letter-spacing:2px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:820px){.stand .tagesdatum{font-size:21px}.kopf h1{font-size:25px}}
 </style>
@@ -240,7 +228,7 @@ svg line{stroke:#e2e0da}
 <body>
 <header>
   <div class="kopf">
-    <div><h1 id="titel">FM27 Multiplayer</h1><div class="unter" id="untertitel"></div></div>
+    <div><img class="logo" src="logo.png" alt=""><div><h1 id="titel">VENI VIDI VICI</h1><div class="unter" id="untertitel"></div></div></div>
     <div class="stand" id="stand"></div>
   </div>
   <div class="farbband" id="farbband" aria-hidden="true"></div>
@@ -352,8 +340,8 @@ function zeige(id) {
 function start() {
   if (!D) { $("#inhalt").innerHTML = `<div class="keine-daten"><h2>Noch keine Daten</h2>Sobald der Host im Spiel einen Spieltag weiterspielt (oder F8 drückt), erscheinen hier die Daten des Spielstands.</div>`; return; }
   vorbereiten();
-  document.title = D.titel || "FM27 Multiplayer";
-  $("#titel").textContent = D.titel || "FM27 Multiplayer";
+  document.title = "Veni Vidi Vici";
+  $("#titel").textContent = "VENI VIDI VICI";
   $("#untertitel").textContent = `${M.length} Manager · ${[...new Set(M.map(m => m.v && m.v.liga).filter(Boolean))].join(" · ")}`;
   const ex = D.exportiert ? new Date(D.exportiert) : null;
   const dm = String(D.datum || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
@@ -570,7 +558,7 @@ function seiteZeitung(el) {
     const transfers = art.filter(a => a.transfer).map(a => a.transfer);
     const nr = ausgaben.length - ausgaben.indexOf(w);
     $("#blatt").innerHTML = `<div class="zeitung">
-      <div class="zkopf"><div class="zname">${esc((D.titel || "Multiplayer") + " Kurier")}</div>
+      <div class="zkopf"><div class="zname">${esc("Veni Vidi Vici Kurier")}</div>
         <div class="zinfo"><span>Ausgabe Nr. ${nr}</span><span>${esc(ausgabeDatum(alle, w))}</span><span>${esc(D.saison ? "Saison " + D.saison : "")}</span></div></div>
       ${auf ? `<div class="aufmacher"><div class="dach">${esc(auf.dach)}</div><h3>${esc(auf.titel)}</h3><p>${esc(auf.text)}</p></div>` : ""}
       <div class="zspalten">
