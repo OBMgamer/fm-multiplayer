@@ -355,9 +355,21 @@ function zeige(id) {
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   const el = $("#inhalt"); el.innerHTML = "";
   el.classList.toggle("breit", s[0] === "uebersicht");
-  try { s[2](el); minimierbar(el, s[0]); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
+/** alle Auswahllisten alphabetisch; "Alle …"-Einträge bleiben oben, die Zeitungsausgaben bleiben chronologisch */
+function auswahlSortieren() {
+  document.querySelectorAll("main select").forEach(sel => {
+    if (sel.id === "ausg" || sel.dataset.sortiert === String(sel.options.length)) return;
+    const wert = sel.value, opts = [...sel.options];
+    const oben = opts.filter(o => o.value === "" || /^alle\b/i.test(o.textContent.trim()));
+    const rest = opts.filter(o => !oben.includes(o)).sort((a, b) => a.textContent.trim().localeCompare(b.textContent.trim(), "de", { sensitivity: "base", numeric: true }));
+    [...oben, ...rest].forEach(o => sel.appendChild(o));
+    sel.value = wert; sel.dataset.sortiert = String(sel.options.length);
+  });
+}
+document.addEventListener("change", () => setTimeout(auswahlSortieren));
 function start() {
   if (!D) { $("#inhalt").innerHTML = `<div class="keine-daten"><h2>Noch keine Daten</h2>Sobald der Host im Spiel einen Spieltag weiterspielt (oder F8 drückt), erscheinen hier die Daten des Spielstands.</div>`; return; }
   vorbereiten();
