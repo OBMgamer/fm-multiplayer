@@ -958,15 +958,15 @@ function errungenschaften(box) {
   const zahlSp = (k, t) => ({ t, z: true, wert: z => z.t[k], zeige: z => z.t[k] ? `<b style="color:var(--gold2)">${z.t[k]}</b>` : '<span class="klein">0</span>' });
   sortTabelle(box, [
     { t: "Manager", wert: z => z.m.name, zeige: z => `${wappen((z.m.v || {}).uid, true)}<b>${esc(z.m.name)}</b>` },
-    ...POKALARTEN.map(([k, t]) => zahlSp(k, t)).sort((a, b) => ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === a.t)[0]) - ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === b.t)[0])),
     { t: "Titel gesamt", z: true, wert: z => z.summe, zeige: z => `<b>${z.summe}</b>` },
+    ...POKALARTEN.map(([k, t]) => zahlSp(k, t)).sort((a, b) => ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === a.t)[0]) - ["cl", "el", "ecl", "liga", "pokal", "cwm", "nsc", "usc", "ic"].indexOf(POKALARTEN.find(p => p[1] === b.t)[0])),
     { t: "Höchster Sieg", wert: z => z.r.sieg ? (z.r.sieg.f - z.r.sieg.g) * 100 + z.r.sieg.f : -1, zeige: z => spiel(z.r.sieg) },
     { t: "Torreichstes Spiel", wert: z => z.r.torreich ? z.r.torreich.f + z.r.torreich.g : -1, zeige: z => spiel(z.r.torreich) },
     { t: "Höchste Niederlage", wert: z => z.r.nied ? (z.r.nied.g - z.r.nied.f) * 100 + z.r.nied.g : -1, zeige: z => spiel(z.r.nied) },
     { t: "Siegesserie", z: true, wert: z => z.r.siege, zeige: z => z.r.siege || "–" },
     { t: "Ungeschlagen", z: true, wert: z => z.r.ungeschlagen, zeige: z => z.r.ungeschlagen || "–" },
     { t: "Niederlagenserie", z: true, wert: z => z.r.niederlagen, zeige: z => z.r.niederlagen || "–" },
-  ], zeilen, { sort: 10 });
+  ], zeilen, { sort: 1 });
 }
 function seiteRuhm(el) {
   const gesp = SPIELE.filter(s => s.gespielt && (trainer(s, "h") || trainer(s, "g")));
