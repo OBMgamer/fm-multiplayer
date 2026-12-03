@@ -1009,19 +1009,22 @@ function errungenschaften(box) {
 }
 // ---------------------------------------------------------------- Bestenlisten der Spieler aller Manager-Teams
 function bestenKaesten() {
-  const heute = D.tag || 0;
-  const vereinsWerte = M.some(m => m.v && (m.v.spieler || []).some(s => s.v_spiele != null));
-  const sp = M.filter(m => m.v).flatMap(m => { const weg = vereinsWerte ? new Set() : new Set((m.v.verliehen || []).map(x => x.uid)); return (m.v.spieler || []).concat(vereinsWerte ? (m.v.verliehen || []) : []).filter(s => s.name && s.uid > 0 && !weg.has(s.uid)).map(s => ({ ...s, verein: m.v.name, verein_uid: m.v.uid })); });
+  const heute = D.tag || 0, start = D.start_tag || 0;
+  // alle Spieler der Manager-Teams (auch verliehene – gezählt wird nur, was sie für den eigenen Verein leisten)
+  const sp = M.filter(m => m.v).flatMap(m => (m.v.spieler || []).concat(m.v.verliehen || []).filter(s => s.name && s.uid > 0).map(s => ({ ...s, verein: m.v.name, verein_uid: m.v.uid })));
   const doppelt = new Set(); const alle = sp.filter(s => !doppelt.has(s.verein_uid + "_" + s.uid) && doppelt.add(s.verein_uid + "_" + s.uid));
-  const vw = (s, k, ...saison) => vereinsWerte ? num(s[k]) : statWert(s, ...saison);
+  // Zuwachs seit Savebeginn = aktueller Wert minus Startstand (von der Mod beim ersten Export gemerkt)
+  const seit = (s, k) => { const a = num(s[k]), b = num(s["b_" + k]); return isFinite(a) && isFinite(b) ? a - b : NaN; };
+  const spiele = s => seit(s, "v_spiele");
+  const note = s => { const n = spiele(s); if (!(n >= 5)) return NaN; const a = num(s.v_note) * num(s.v_spiele), b = num(s.b_v_note) * num(s.b_v_spiele); const w = (a - (isFinite(b) ? b : 0)) / n; return isFinite(w) && w > 0 ? w : NaN; };
   const kaesten = [
-    [vereinsWerte ? "Spiele für den Verein" : "Spiele (Saison)", s => vw(s, "v_spiele", "Appearances"), w => Math.round(w)],
-    [vereinsWerte ? "Tore für den Verein" : "Tore (Saison)", s => vw(s, "v_tore", "Goals"), w => Math.round(w)],
-    [vereinsWerte ? "Vorlagen für den Verein" : "Vorlagen (Saison)", s => vw(s, "v_vorlagen", "Assists"), w => Math.round(w)],
-    [vereinsWerte ? "Notenschnitt im Verein (ab 10 Spielen)" : "Notenschnitt (ab 3 Spielen)", s => vereinsWerte ? (num(s.v_spiele) >= 10 ? num(s.v_note) : NaN) : (statWert(s, "Appearances") >= 3 ? statWert(s, "AverageRating", "Rating") : NaN), w => w.toFixed(2)],
-    ["Ablösen gesamt (Karriere)", s => num(s.abloese_gesamt), w => euro(w)],
-    ["Tage beim Verein", s => s.seit_tag > 0 && heute > 0 ? heute - s.seit_tag : NaN, w => Math.round(w).toLocaleString("de-DE")],
-    ["Titel (Karriere)", s => num(s.titel), w => Math.round(w)],
+    ["Spiele seit Savebeginn", spiele, w => Math.round(w)],
+    ["Tore seit Savebeginn", s => seit(s, "v_tore"), w => Math.round(w)],
+    ["Vorlagen seit Savebeginn", s => seit(s, "v_vorlagen"), w => Math.round(w)],
+    ["Notenschnitt seit Savebeginn (ab 5 Spielen)", note, w => w.toFixed(2)],
+    ["Ablösen seit Savebeginn", s => seit(s, "abloese_gesamt"), w => euro(w)],
+    ["Tage beim Verein seit Savebeginn", s => s.seit_tag > 0 && heute > 0 ? heute - Math.max(s.seit_tag, start) : NaN, w => Math.round(w).toLocaleString("de-DE")],
+    ["Titel seit Savebeginn", s => seit(s, "titel"), w => Math.round(w)],
     ["Marktwert", s => geld(s.wert), w => euro(w)],
   ];
   return kaesten.map(([titel, f, fmt]) => {
