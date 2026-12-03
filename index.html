@@ -780,8 +780,8 @@ function seiteTabellen(el) {
   const ligaJetzt = () => {
     const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
     const j = $("#saisonSel").value;
-    if (!j || String(j) === String(l.jahr)) return l;
-    const a = ARCH.find(x => String(x.uid) === String(l.uid) && String(x.jahr) === String(j));
+    const a = ARCH.find(x => String(x.uid) === String(l.uid) && String(x.jahr) === String(j || l.jahr));
+    if (!j || String(j) === String(l.jahr)) return a && !Array.isArray(l.spielplan) ? { ...l, spielplan: a.spielplan || [] } : l;
     return a ? { ...l, jahr: a.jahr, tabelle: a.tabelle || [], spielplan: a.spielplan || [], spieltage: [], alt: true } : l;
   };
   const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
@@ -810,7 +810,9 @@ function seiteTabellen(el) {
     const tage = {};
     const termine = (Array.isArray(l.spieltage) ? l.spieltage : []).filter(t => Array.isArray(t.spiele) && t.spiele.length);
     let komplett = false;
-    const plan = (Array.isArray(l.spielplan) ? l.spielplan : []).filter(s => s && s.heim && s.tag > 0);
+    const planMap = new Map();
+    (Array.isArray(l.spielplan) ? l.spielplan : []).forEach(s => { if (s && s.heim && s.tag > 0) planMap.set(s.heim + "|" + s.gast, s); });
+    const plan = [...planMap.values()];
     if (plan.length > 20) {
       // kompletter Ligaspielplan (alle Vereine): jeder Verein spielt einmal pro Spieltag -> n-tes Spiel = n. Spieltag
       komplett = true;
