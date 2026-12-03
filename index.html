@@ -1044,11 +1044,25 @@ function trophaeen(m) {
   (Array.isArray(m.jobs) ? m.jobs : []).forEach(j => { const u = (j.ManagerHistoryTeam || {}).uid, y = jahrVon(j.ManagerHistoryYear); if (u && y) (amt[u] ||= new Set()).add(y); });
   V.forEach(v => {
     const jahre = amt[v.uid]; if (!jahre || !Array.isArray(v.erfolge)) return;
+    // nur Titel nach Savebeginn: Jahre, die beim Start schon in der Erfolgsliste standen, zählen nicht
+    const vorher = {};
+    (Array.isArray(v.erfolge_basis) ? v.erfolge_basis : []).forEach(r => { if (r && r.Winners) vorher[nm(r.Competition)] = new Set(String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean)); });
+    const startJahr = jahrVon(String(D.saison || "")) || 0;
     v.erfolge.forEach(r => {
       if (!r || typeof r !== "object") return;
+      const alt = vorher[nm(r.Competition)];
       const art = pokalArt(nm(r.Competition));
-      const siege = Array.isArray(r.Winners) ? r.Winners : (r.Winners && typeof r.Winners === "object" ? String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean) : []);
-      siege.forEach(w => { const y = jahrVon(typeof w === "object" ? (w.Year || w.Season || nm(w) || JSON.stringify(w)) : w); if (y && (jahre.has(y) || jahre.has(y - 1))) z[art]++; });
+      // Siegerjahre, die es beim Savebeginn schon gab, zählen nicht (Startstand von der Mod)
+      const vorher = String(((v.erfolge_start || {})[nm(r.Competition)]) || "").split(/[,;]/).map(x => x.trim()).filter(Boolean);
+      if (!v.erfolge_start) return;
+      const siege0 = Array.isArray(r.Winners) ? r.Winners : (r.Winners && typeof r.Winners === "object" ? String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean) : []);
+      const siege = siege0.slice(); vorher.forEach(y => { const i = siege.indexOf(y); if (i >= 0) siege.splice(i, 1); });
+      siege.forEach(w => {
+        const txt = typeof w === "object" ? (w.Year || w.Season || nm(w) || JSON.stringify(w)) : String(w); const y = jahrVon(txt);
+        if (!y) return;
+        if (Array.isArray(v.erfolge_basis) ? (alt && alt.has(txt.trim())) : y <= startJahr) return;   // schon vor dem Save gewonnen
+        if (jahre.has(y) || jahre.has(y - 1)) z[art]++;
+      });
     });
   });
   return z;
@@ -1109,14 +1123,14 @@ function bestenKaesten() {
   const spiele = s => num(s.seit_spiele);
   const note = s => spiele(s) >= 5 ? num(s.seit_note) : NaN;
   const kaesten = [
-    ["Spiele seit Savebeginn", spiele, w => Math.round(w)],
-    ["Tore seit Savebeginn", s => num(s.seit_tore), w => Math.round(w)],
-    ["Vorlagen seit Savebeginn", s => num(s.seit_vorlagen), w => Math.round(w)],
-    ["Notenschnitt seit Savebeginn (ab 5 Spielen)", note, w => w.toFixed(2)],
-    ["Ablösen seit Savebeginn", s => seit(s, "abloese_gesamt"), w => euro(w)],
+    ["Spiele", spiele, w => Math.round(w)],
+    ["Tore", s => num(s.seit_tore), w => Math.round(w)],
+    ["Vorlagen", s => num(s.seit_vorlagen), w => Math.round(w)],
+    ["Notenschnitt", note, w => w.toFixed(2)],
+    ["Ablösen", s => seit(s, "abloese_gesamt"), w => euro(w)],
     // Tage seit Savebeginn; bei Gleichstand gewinnt, wer schon länger im Verein ist
-    ["Tage beim Verein seit Savebeginn", s => s.seit_tag > 0 && heute > 0 ? heute - Math.max(s.seit_tag, start) + 1 + (start - Math.min(s.seit_tag, start)) / 1e6 : NaN, w => Math.floor(w).toLocaleString("de-DE")],
-    ["Titel seit Savebeginn", s => seit(s, "titel"), w => Math.round(w)],
+    ["Tage beim Verein", s => s.seit_tag > 0 && heute > 0 ? heute - Math.max(s.seit_tag, start) + 1 + (start - Math.min(s.seit_tag, start)) / 1e6 : NaN, w => Math.floor(w).toLocaleString("de-DE")],
+    ["Titel", s => seit(s, "titel"), w => Math.round(w)],
     ["Marktwert", s => geld(s.wert), w => euro(w)],
   ];
   return kaesten.map(([titel, f, fmt]) => {
