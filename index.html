@@ -44,6 +44,16 @@ details.karte>.klappinhalt{padding:0 18px 16px}
 .ddkopf h2{margin:0}
 .ddkopf select{max-width:100%}
 .mehr{background:none;border:0;color:var(--akzent2);font:inherit;font-size:13px;cursor:pointer;padding:8px 0 0;text-decoration:underline}
+.trkopf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.trkopf .zahl .w{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.trz{align-items:flex-start}
+.trz .nr{width:22px;color:var(--mute);font-size:12px;padding-top:2px}
+.trz .t{white-space:normal}
+.trz .t .klein{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trz .betrag{white-space:nowrap;font-weight:600;font-size:13px}
+@media (max-width:1100px){.tr4{grid-template-columns:repeat(2,minmax(0,1fr))}.trkopf{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.tr4{grid-template-columns:1fr}.trkopf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .klappleiste{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
 .klappleiste button{background:var(--panel2);color:var(--mute);border:1px solid var(--linie);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .klappleiste button:hover{color:var(--text)}
@@ -542,30 +552,69 @@ function seiteKader(el) {
 const fz = x => isNaN(x) ? "–" : Math.round(x);
 
 // ---------------------------------------------------------------- Transfers
-function seiteTransfers(el) {
-  const ev = (H.ereignisse || []).slice().reverse();
-  const rek = M.filter(m => m.v).map(m => {
-    const z = ev.filter(e => e.verein_uid === m.v.uid && e.typ === "zugang"), a = ev.filter(e => e.verein_uid === m.v.uid && e.typ === "abgang");
-    return { m, z: z.length, a: a.length, zw: z.reduce((s, e) => s + (geld(e.wert) || 0), 0), aw: a.reduce((s, e) => s + (geld(e.wert) || 0), 0) };
+function transfersSammeln() {
+  const liste = [];
+  // 1. FMs Transferhistorie der Manager-Vereine (mit Ablöse, ohne Datum)
+  M.filter(m => m.v).forEach(m => {
+    [["transfers_rein", "zugang"], ["transfers_raus", "abgang"]].forEach(([f, typ]) => {
+      (Array.isArray(m.v[f]) ? m.v[f] : []).forEach((t, i) => {
+        if (!t || typeof t !== "object") return;
+        const name = t.spieler || nm(t.Person); if (!name) return;
+        const partner = typ === "zugang" ? (t.von || t.von_text || nm(t.SellingTeam) || t.SellingTeamString) : (t.nach || t.nach_text || nm(t.BuyingTeam) || t.BuyingTeamString);
+        const ab = t.abloese ?? t.TransferValue;
+        liste.push({ typ, spieler: name, uid: t.spieler_uid > 0 ? t.spieler_uid : (t.Person && t.Person.uid) || 0, pos: t.pos || "", alter: t.alter, verein: m.v.name, verein_uid: m.v.uid, partner: partner || "", abloese: geld(ab), abloeseText: ab, reihe: i, quelle: "fm" });
+      });
+    });
   });
-  el.innerHTML = `<div class="raster r3" style="margin-bottom:16px">${rek.map(r => `<div class="karte"><div class="klein"><span class="punkt" style="background:${r.m.farbe}"></span>${esc(r.m.v.name)}</div>
-      <div class="gross">${r.z} rein · ${r.a} raus</div><div class="klein">Wert rein ${euro(r.zw)} · raus ${euro(r.aw)}</div>
-      ${isFinite(geld(r.m.v.transfers_ausgaben)) || r.m.v.transfers_ausgaben ? `<div class="klein">Ablösen gesamt: ${esc(geldText(r.m.v.transfers_ausgaben))} bezahlt · ${esc(geldText(r.m.v.transfers_einnahmen))} erhalten</div>` : ""}</div>`).join("")}</div>
-    ${karte("Alle Kaderbewegungen", '<div id="tt"></div>')}
-    <div class="raster r2" style="margin-top:16px" id="fmtrans"></div>`;
-  if (ev.length) sortTabelle($("#tt"), [
-    { t: "Datum", wert: r => r.tag, zeige: r => esc(r.datum || "") }, { t: "", wert: r => r.typ, zeige: r => `<span class="chip ${r.typ === "zugang" ? "ak" : ""}">${r.typ === "zugang" ? "Zugang" : "Abgang"}</span>` },
-    { t: "Spieler", wert: r => r.spieler }, { t: "Pos", wert: r => r.pos }, { t: "Alter", z: true, wert: r => r.alter > 0 ? r.alter : NaN, zeige: r => r.alter > 0 ? r.alter : "–" },
-    { t: "Verein", wert: r => r.verein }, { t: "Marktwert", z: true, wert: r => geld(r.wert), zeige: r => esc(geldText(r.wert)) },
-  ], ev, { sort: 0 });
-  else $("#tt").innerHTML = '<div class="leer">Bewegungen werden ab dem zweiten Export erkannt.</div>';
-  // FMs eigene Transferlisten (Ablösen) – generisch anzeigen
-  const mitListe = M.filter(m => m.v && (generischeTabelle(m.v.transfers_rein) || generischeTabelle(m.v.transfers_raus)));
-  $("#fmtrans").outerHTML = mitListe.length ? `<div style="margin-top:16px">${auswahlKarte("Transfers laut FM", "fmtrans", mitListe.map(m => ({ w: m.v.idx, t: m.v.name })), (box, w) => {
-    const v = VIDX[w]; const r = generischeTabelle(v.transfers_rein, 30), a = generischeTabelle(v.transfers_raus, 30);
-    box.innerHTML = (r ? "<div class='klein'>Zugänge</div>" + r : "") + (a ? "<div class='klein' style='margin-top:10px'>Abgänge</div>" + a : "");
-  })}</div>` : "";
+  // 2. Kaderbewegungen aus den Exporten (mit Datum und Marktwert) dazumischen
+  (H.ereignisse || []).forEach(e => {
+    const vorh = liste.find(x => x.typ === e.typ && (x.verein_uid === e.verein_uid || x.verein === e.verein) && ((e.spieler_uid > 0 && x.uid === e.spieler_uid) || x.spieler === e.spieler));
+    if (vorh) { vorh.tag = e.tag; vorh.datum = e.datum; vorh.wert = geld(e.wert); return; }
+    liste.push({ typ: e.typ, spieler: e.spieler, uid: e.spieler_uid, pos: e.pos || "", alter: e.alter, verein: e.verein, verein_uid: e.verein_uid, partner: "", abloese: NaN, wert: geld(e.wert), tag: e.tag, datum: e.datum, quelle: "kader" });
+  });
+  return liste;
 }
+function seiteTransfers(el) {
+  const alle = transfersSammeln();
+  const vOpt = [{ w: "", t: "Alle Manager-Vereine" }, ...M.filter(m => m.v).map(m => ({ w: m.v.idx, t: m.v.name + " – " + m.name }))];
+  const merk = sessionStorageGet("tr_verein") || "";
+  el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Transferbilanz</h2>
+      <select id="trSel">${vOpt.map(o => `<option value="${esc(o.w)}" ${String(o.w) === merk ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>
+      <div id="trKopf" class="trkopf"></div></div>
+    <div class="raster tr4">
+      <div class="karte"><h2>Letzte Zugänge</h2><div id="trLZ"></div></div>
+      <div class="karte"><h2>Teuerste Zugänge</h2><div id="trTZ"></div></div>
+      <div class="karte"><h2>Letzte Abgänge</h2><div id="trLA"></div></div>
+      <div class="karte"><h2>Teuerste Abgänge</h2><div id="trTA"></div></div>
+    </div>`;
+  const zeichne = () => {
+    const w = $("#trSel").value; sessionStorageSet("tr_verein", w);
+    const v = w ? VIDX[w] : null;
+    const l = alle.filter(t => !v || t.verein_uid === v.uid || t.verein === v.name);
+    const rein = l.filter(t => t.typ === "zugang"), raus = l.filter(t => t.typ === "abgang");
+    const vereine = v ? [v] : M.filter(m => m.v).map(m => m.v);
+    const summe = (arr, f) => arr.reduce((a, x) => a + (isFinite(f(x)) ? f(x) : 0), 0);
+    const ausgaben = summe(vereine, x => num(x.transfers_ausgaben)), einnahmen = summe(vereine, x => num(x.transfers_einnahmen));
+    const kacheln = [["Zugänge", rein.length], ["Abgänge", raus.length], ["Ablösen bezahlt", euro(ausgaben)], ["Ablösen erhalten", euro(einnahmen)],
+      ["Transferbilanz", `<span style="color:${einnahmen - ausgaben < 0 ? "var(--schlecht)" : "var(--gut)"}">${euro(einnahmen - ausgaben)}</span>`],
+      ["Marktwert rein / raus", `${euro(summe(rein, x => x.wert))} / ${euro(summe(raus, x => x.wert))}`]].filter(k => k[0] !== "Marktwert rein / raus" || summe(l, x => x.wert) > 0);
+    $("#trKopf").style.gridTemplateColumns = window.innerWidth > 1100 ? `repeat(${kacheln.length},minmax(0,1fr))` : "";
+    $("#trKopf").innerHTML = kacheln.map(([t, x]) => `<div class="zahl"><div class="w">${x}</div><div class="l">${t}</div></div>`).join("");
+    const betrag = t => isFinite(t.abloese) && t.abloese > 0 ? t.abloese : (isFinite(t.wert) ? t.wert : NaN);
+    const betragText = t => isFinite(t.abloese) && t.abloese > 0 ? euro(t.abloese) : (t.abloeseText && !isFinite(t.abloese) ? esc(t.abloeseText) : (isFinite(t.wert) && t.wert > 0 ? `<span class="klein">MW ${euro(t.wert)}</span>` : (t.quelle === "fm" ? '<span class="klein">ablösefrei</span>' : "–")));
+    const neueste = arr => arr.slice().sort((a, b) => ((b.tag || 0) - (a.tag || 0)) || ((a.reihe ?? 999) - (b.reihe ?? 999))).slice(0, 20);
+    const teuerste = arr => arr.filter(t => betrag(t) > 0).sort((a, b) => betrag(b) - betrag(a)).slice(0, 20);
+    const zeile = (t, i) => `<div class="erg trz"><span class="nr">${i + 1}.</span><span class="t"><b>${esc(t.spieler)}</b>${t.pos ? ` <span class="klein">${esc(t.pos)}${t.alter > 0 ? ", " + t.alter : ""}</span>` : ""}
+        <div class="klein">${!v ? esc(t.verein) + (t.partner ? (t.typ === "zugang" ? " ← " : " → ") + esc(t.partner) : "") : (t.partner ? (t.typ === "zugang" ? "von " : "zu ") + esc(t.partner) : "")}${t.datum ? " · " + esc(t.datum) : ""}</div></span><span class="betrag">${betragText(t)}</span></div>`;
+    const leer = '<div class="leer">Noch keine Transfers.</div>';
+    $("#trLZ").innerHTML = neueste(rein).map(zeile).join("") || leer;
+    $("#trTZ").innerHTML = teuerste(rein).map(zeile).join("") || leer;
+    $("#trLA").innerHTML = neueste(raus).map(zeile).join("") || leer;
+    $("#trTA").innerHTML = teuerste(raus).map(zeile).join("") || leer;
+  };
+  $("#trSel").onchange = zeichne; zeichne();
+}
+
 function generischeTabelle(liste, max = 50) {
   if (!Array.isArray(liste) || !liste.length) return "";
   const recs = liste.filter(x => x && typeof x === "object" && !Array.isArray(x) && !("ref" in x));
