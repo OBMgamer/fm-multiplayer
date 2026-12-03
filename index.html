@@ -62,7 +62,7 @@ details.karte>.klappinhalt{padding:0 18px 16px}
 .karte>h2.mitmini{display:flex;align-items:center;justify-content:space-between}
 .karte.zu>:not(h2):not(.ddkopf){display:none}
 .karte.zu>.ddkopf{margin-bottom:0}
-.karte.zu>.ddkopf select{display:none}
+.karte.zu>.ddkopf select,.karte.zu>.ddkopf .statumschalter button{display:none}
 .karte.zu>h2{margin-bottom:0}
 .klappleiste{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
 .klappleiste button{background:var(--panel2);color:var(--mute);border:1px solid var(--linie);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
@@ -491,7 +491,9 @@ function minimierbar(el, seite) {
     const b = document.createElement("button"); b.className = "mini"; b.type = "button";
     const setze = zu => { k.classList.toggle("zu", zu); b.textContent = zu ? "+" : "–"; b.title = zu ? "Aufklappen" : "Minimieren"; };
     b.onclick = e => { e.stopPropagation(); const zu = !k.classList.contains("zu"); setze(zu); schreibe(key, zu ? "1" : "0"); };
-    if (h.parentElement.classList.contains("ddkopf")) { const box = document.createElement("div"); box.style.cssText = "display:flex;align-items:center;gap:0;margin-left:auto"; const sel = h.parentElement.querySelector("select"); if (sel) box.appendChild(sel); box.appendChild(b); h.parentElement.appendChild(box); }
+    const huelle = h.parentElement.classList.contains("ddkopf") ? [...h.parentElement.children].find(c => c.tagName === "DIV") : null;
+    if (huelle) { huelle.style.alignItems = "center"; huelle.appendChild(b); }
+    else if (h.parentElement.classList.contains("ddkopf")) { const box = document.createElement("div"); box.style.cssText = "display:flex;align-items:center;gap:0;margin-left:auto"; const sel = h.parentElement.querySelector("select"); if (sel) box.appendChild(sel); box.appendChild(b); h.parentElement.appendChild(box); }
     else { h.classList.add("mitmini"); h.appendChild(b); }
     setze(lese(key) === "1");
   });
@@ -751,11 +753,15 @@ function statistiken(l, art) {
   // Spieler: alle Spieler der Manager-Teams in dieser Liga (Saison, alle Wettbewerbe)
   const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
   const sp = vereine.flatMap(v => (v.spieler || []).filter(s => s.name).map(s => ({ s, verein: v })));
-  const f = (key, ...alt) => sp.map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: statWert(x.s, key, ...alt) })).filter(x => x.w > 0);
-  const note = sp.filter(x => statWert(x.s, "Appearances") >= 3).map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: statWert(x.s, "AverageRating", "Rating") })).filter(x => x.w > 0);
+  // nur die Ligazeile aus FMs Saisonwerten je Wettbewerb
+  const ligaZeile = s => (Array.isArray(s.stats_wb) ? s.stats_wb : []).find(r => r && r.wettbewerb && (r.wettbewerb.idx === l.idx || nm(r.wettbewerb) === l.name));
+  const lw = (s, key, ...alt) => { const r = ligaZeile(s); if (!r) return NaN; for (const k of [key, ...alt]) { const f = Object.keys(r).find(x => x.toLowerCase() === k.toLowerCase()); if (f) return num(r[f]); } return NaN; };
+  if (!sp.some(x => Array.isArray(x.s.stats_wb))) return '<div class="leer">Reine Ligastatistiken kommen mit dem nächsten Export der Mod (nach build.bat).</div>';
+  const f = (key, ...alt) => sp.map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: lw(x.s, key, ...alt) })).filter(x => x.w > 0);
+  const note = sp.filter(x => lw(x.s, "Appearances") >= 3).map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: lw(x.s, "AverageRating", "Rating") })).filter(x => x.w > 0);
   const zahl = w => Math.round(w), dez = w => w.toFixed(2);
   if (!vereine.length) return '<div class="leer">In dieser Liga gibt es keinen Manager-Verein – Spielerstatistiken gibt es nur für Manager-Teams.</div>';
-  return `<div class="klein" style="margin:-4px 0 10px">Spieler der Manager-Teams dieser Liga · Saison, alle Wettbewerbe</div><div class="statspalten"><div>${block("Tore", f("Goals"), zahl)}${block("Vorlagen", f("Assists"), zahl)}${block("Expected Goals", f("ExpectedGoals"), dez)}${block("Expected Assists", f("ExpectedAssists"), dez)}${block("Gelbe Karten", f("YellowCards"), zahl)}</div>
+  return `<div class="klein" style="margin:-4px 0 10px">Spieler der Manager-Teams · nur Ligaspiele dieser Saison</div><div class="statspalten"><div>${block("Tore", f("Goals"), zahl)}${block("Vorlagen", f("Assists"), zahl)}${block("Expected Goals", f("ExpectedGoals"), dez)}${block("Expected Assists", f("ExpectedAssists"), dez)}${block("Gelbe Karten", f("YellowCards"), zahl)}</div>
     <div>${block("Notenschnitt (ab 3 Spielen)", note, dez)}${block("Spieler des Spiels", f("PlayerOfTheMatchAwards"), zahl)}${block("Dribblings", f("DribblesMade"), zahl)}${block("Tacklings", f("TackleCompleted"), zahl)}${block("Ohne Gegentor", f("CleanSheets"), zahl)}</div></div>`;
 }
 function seiteTabellen(el) {
@@ -763,14 +769,13 @@ function seiteTabellen(el) {
   if (!ligen.length) { el.innerHTML = karte("", '<div class="leer">Noch keine Ligadaten.</div>'); return; }
   const vereine = M.filter(m => m.v);
   el.innerHTML = `<div class="raster saisonraster" style="margin-bottom:16px">
-      <div class="karte"><div class="ddkopf"><h2>Ligatabelle</h2><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
+      <div class="karte"><div class="ddkopf"><h2>Ligatabelle</h2><div style="display:flex;gap:8px;margin-left:auto"><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}</option>`).join("")}</select><select id="saisonSel" title="Saison"></select></div></div>
         <div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
       <div class="karte statkarte"><div class="ddkopf"><h2>Statistiken</h2><div class="statumschalter"><button data-art="spieler">Spieler</button><button data-art="teams">Mannschaften</button></div></div><div id="statBox"></div></div>
     </div>
-    <div class="karte"><div class="ddkopf"><h2>Spielplan</h2><select id="spSel">${vereine.map(m => `<option value="${m.v.idx}">${esc(m.v.name)} – ${esc(m.name)}</option>`).join("")}</select></div><div id="spListe"></div></div>`;
-  const ligaSel = $("#ligaSel"), spSel = $("#spSel");
+    <div class="karte"><div class="ddkopf"><h2>Spieltag</h2><select id="stSel"></select></div><div id="spListe"></div></div>`;
+  const ligaSel = $("#ligaSel");
   const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
-  const gS = sessionStorageGet("spielplan"); if (gS && vereine.some(m => String(m.v.idx) === gS)) spSel.value = gS;
   const zeigeLiga = () => {
     sessionStorageSet("liga", ligaSel.value);
     const l = ligen.find(x => String(x.idx) === ligaSel.value), z = l.tabelle;
@@ -789,17 +794,33 @@ function seiteTabellen(el) {
     ].filter((c, k) => k < 2 || z.some(r => { const w = c.wert(r); return w !== "" && !(typeof w === "number" && isNaN(w)); }));
     sortTabelle($("#ligaTab"), sp, z, { klasse: r => { const t = r.Team || {}; return M.some(m => m.v && (m.v.idx === t.idx || (t.uid && m.v.uid === t.uid) || m.v.name === nm(t))) ? "mensch" : ""; } });
   };
-  const zeigeSpielplan = () => {
-    sessionStorageSet("spielplan", spSel.value);
-    const v = VIDX[spSel.value]; if (!v) return;
-    const sp = SPIELE.filter(s => s.heim === v.name || s.gast === v.name);
-    $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") || '<div class="leer">Keine Spiele.</div>';
+  // Spieltage der Liga: n-tes Ligaspiel jedes Manager-Teams = Spieltag n (Spiele ohne Manager-Team kennt die Mod nicht)
+  const zeigeSpieltag = () => {
+    const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
+    const teams = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
+    const tage = {};
+    teams.forEach(v => SPIELE.filter(s => s.wettbewerb === l.name && (s.heim === v.name || s.gast === v.name)).sort((a, b) => a.t - b.t)
+      .forEach((s, i) => { const k = s.heim + "|" + s.gast; (tage[i + 1] ||= new Map()).set(k, s); }));
+    const nr = Object.keys(tage).map(Number).sort((a, b) => a - b);
+    const sel = $("#stSel");
+    if (!nr.length) { sel.innerHTML = ""; $("#spListe").innerHTML = '<div class="leer">Für diese Liga sind noch keine Ligaspiele der Manager-Teams bekannt.</div>'; return; }
+    const naechster = nr.find(n => [...tage[n].values()].some(s => !s.gespielt)) || nr[nr.length - 1];
+    const merk = sessionStorageGet("spieltag_" + l.idx);
+    sel.innerHTML = nr.map(n => { const d = [...tage[n].values()].map(s => kurzDatum(s)).filter(Boolean).sort()[0] || ""; return `<option value="${n}">${n}. Spieltag${d ? " · " + d : ""}${n === naechster ? " (nächster)" : ""}</option>`; }).join("");
+    sel.value = merk && tage[merk] ? merk : String(naechster);
+    const zeichne = () => {
+      sessionStorageSet("spieltag_" + l.idx, sel.value);
+      const sp = [...(tage[sel.value] || new Map()).values()].sort((a, b) => a.t - b.t);
+      $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") + `<div class="klein" style="margin-top:8px">Gezeigt werden die Spiele der Manager-Teams dieser Liga.</div>`;
+    };
+    sel.onchange = zeichne; zeichne();
   };
   const statArt = () => sessionStorageGet("statart") || "spieler";
+  const saisonFuellen = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; $("#saisonSel").innerHTML = `<option>${esc(saisonText(l.jahr) || D.saison || "")}</option>`; };
   const zeigeStat = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt())); $("#statBox").innerHTML = statistiken(l, statArt()); };
   el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
-  ligaSel.onchange = () => { zeigeLiga(); zeigeStat(); }; spSel.onchange = zeigeSpielplan;
-  zeigeLiga(); zeigeStat(); if (vereine.length) zeigeSpielplan();
+  ligaSel.onchange = () => { saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag(); };
+  saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag();
 }
 
 // ---------------------------------------------------------------- Kader
@@ -1002,6 +1023,7 @@ const POKALARTEN = [
   ["liga", "Meisterschaften", n => true],
 ];
 function pokalArt(name) { for (const [k, , f] of POKALARTEN) if (f(name || "")) return k; return "liga"; }
+const saisonText = j => { const y = parseInt(j); return y > 1900 ? `${y}/${String((y + 1) % 100).padStart(2, "0")}` : (j || ""); };
 const jahrVon = t => { const m = String(t || "").match(/(19|20|21)\d{2}/); return m ? +m[0] : 0; };
 function trophaeen(m) {
   const z = Object.fromEntries(POKALARTEN.map(p => [p[0], 0]));
