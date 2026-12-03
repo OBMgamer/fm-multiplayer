@@ -801,7 +801,16 @@ function seiteTabellen(el) {
     const tage = {};
     const termine = (Array.isArray(l.spieltage) ? l.spieltage : []).filter(t => Array.isArray(t.spiele) && t.spiele.length);
     let komplett = false;
-    if (termine.length) {
+    const plan = (Array.isArray(l.spielplan) ? l.spielplan : []).filter(s => s && s.heim && s.tag > 0);
+    if (plan.length > 20) {
+      // kompletter Ligaspielplan (alle Vereine): Spiele innerhalb von 3 Tagen bilden einen Spieltag
+      komplett = true;
+      let nrSt = 0, startTag = -99;
+      plan.slice().sort((a, b) => a.tag - b.tag).forEach(s => {
+        if (s.tag - startTag > 3) { nrSt++; startTag = s.tag; }
+        (tage[nrSt] ||= new Map()).set(s.heim + "|" + s.gast, { ...s, t: s.tag, gespielt: s.ht >= 0 && s.at >= 0 });
+      });
+    } else if (termine.length) {
       // kompletter Ligaspielplan: Termine innerhalb von 4 Tagen bilden einen Spieltag
       komplett = true;
       const sortiert = termine.slice().sort((a, b) => (a.tag || 0) - (b.tag || 0));
@@ -1044,24 +1053,18 @@ function trophaeen(m) {
   (Array.isArray(m.jobs) ? m.jobs : []).forEach(j => { const u = (j.ManagerHistoryTeam || {}).uid, y = jahrVon(j.ManagerHistoryYear); if (u && y) (amt[u] ||= new Set()).add(y); });
   V.forEach(v => {
     const jahre = amt[v.uid]; if (!jahre || !Array.isArray(v.erfolge)) return;
-    // nur Titel nach Savebeginn: Jahre, die beim Start schon in der Erfolgsliste standen, zählen nicht
-    const vorher = {};
-    (Array.isArray(v.erfolge_basis) ? v.erfolge_basis : []).forEach(r => { if (r && r.Winners) vorher[nm(r.Competition)] = new Set(String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean)); });
-    const startJahr = jahrVon(String(D.saison || "")) || 0;
+    // nur Titel nach Savebeginn: Siegerjahre, die beim Savebeginn schon in der Erfolgsliste standen, zählen nicht
+    const start = v.erfolge_start;
+    if (!start) return;
     v.erfolge.forEach(r => {
       if (!r || typeof r !== "object") return;
-      const alt = vorher[nm(r.Competition)];
       const art = pokalArt(nm(r.Competition));
-      // Siegerjahre, die es beim Savebeginn schon gab, zählen nicht (Startstand von der Mod)
-      const vorher = String(((v.erfolge_start || {})[nm(r.Competition)]) || "").split(/[,;]/).map(x => x.trim()).filter(Boolean);
-      if (!v.erfolge_start) return;
-      const siege0 = Array.isArray(r.Winners) ? r.Winners : (r.Winners && typeof r.Winners === "object" ? String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean) : []);
-      const siege = siege0.slice(); vorher.forEach(y => { const i = siege.indexOf(y); if (i >= 0) siege.splice(i, 1); });
+      const alt = String(start[nm(r.Competition)] || "").split(/[,;]/).map(x => x.trim()).filter(Boolean);
+      const siege = Array.isArray(r.Winners) ? r.Winners.slice() : (r.Winners && typeof r.Winners === "object" ? String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean) : []);
+      alt.forEach(y => { const i = siege.indexOf(y); if (i >= 0) siege.splice(i, 1); });
       siege.forEach(w => {
         const txt = typeof w === "object" ? (w.Year || w.Season || nm(w) || JSON.stringify(w)) : String(w); const y = jahrVon(txt);
-        if (!y) return;
-        if (Array.isArray(v.erfolge_basis) ? (alt && alt.has(txt.trim())) : y <= startJahr) return;   // schon vor dem Save gewonnen
-        if (jahre.has(y) || jahre.has(y - 1)) z[art]++;
+        if (y && (jahre.has(y) || jahre.has(y - 1))) z[art]++;
       });
     });
   });
