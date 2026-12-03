@@ -460,7 +460,7 @@ function seiteUebersicht(el) {
     return { m, ppg: sp > 0 ? pk / sp : NaN, pk, sp };
   }).sort((a, b) => (isNaN(b.ppg) ? -1 : b.ppg) - (isNaN(a.ppg) ? -1 : a.ppg));
   const zeit = H.ereignisse.slice(-6).reverse();
-  el.innerHTML = `<div class="raster r3">${karten || karte("", '<div class="leer">Noch keine Manager erkannt.</div>')}</div>
+  el.innerHTML = `<div class="karte"><h2>Manager</h2><div id="mgrTab"></div></div>
     <div class="raster r2" style="margin-top:16px">
       ${karte("Letzte Ergebnisse", letzte.map(s => ergZeile(s)).join("") || '<div class="leer">Noch keine Spiele.</div>')}
       <div class="raster">
@@ -470,6 +470,35 @@ function seiteUebersicht(el) {
         ${zeit.length ? karte("Transferticker", zeit.map(e => `<div class="erg"><span class="chip ${e.typ === "zugang" ? "ak" : ""}">${e.typ === "zugang" ? "Zugang" : "Abgang"}</span><span class="t">${esc(e.spieler)} <span class="klein">${esc(e.verein)}</span></span><span class="klein">${esc(e.wert ? geldText(e.wert) : "")}</span></div>`).join("")) : ""}
       </div>
     </div>`;
+
+  const zahlOk = x => { const n = num(x); return isFinite(n) ? n : NaN; };
+  const zeilen = M.map(m => {
+    const v = m.v || {}; const z = v.name ? tabZeileVon(v) : null;
+    const g = zahlOk(m.verein_GamesPlayed), w = zahlOk(m.verein_GamesWon), d = zahlOk(m.verein_GamesDrawn), l = zahlOk(m.verein_GamesLost);
+    const tf = zahlOk(m.verein_GoalsFor), tg = zahlOk(m.verein_GoalsAgainst);
+    const pk = num(feld(z, "LeaguePoints")), sp = num(feld(z, "LeagueGamesPlayed"));
+    const form = SPIELE.filter(s => s.gespielt && v.name && (s.heim === v.name || s.gast === v.name)).slice(-5).map(s => ergebnisFuer(s, v.name));
+    const formPkt = form.reduce((a, e) => a + (e === "S" ? 3 : e === "U" ? 1 : 0), 0);
+    return { m, v, g, w, d, l, quote: g > 0 && isFinite(w) ? w / g * 100 : NaN, tf, tg, diff: isFinite(tf) && isFinite(tg) ? tf - tg : NaN,
+      ppg: sp > 0 ? pk / sp : NaN, form, formPkt: form.length ? formPkt : NaN, titel: num(m.titel_anzahl), ruf: num(m.ruf) };
+  });
+  const st = (x, f = 0) => isFinite(x) ? x.toFixed(f) : "–";
+  sortTabelle($("#mgrTab"), [
+    { t: "Manager", wert: r => r.m.name, zeige: r => `<span class="vpunkt" style="background:${r.m.farbe}"></span><b>${esc(r.m.name)}</b>` },
+    { t: "Verein", wert: r => r.v.name || "", zeige: r => esc(r.v.name || "vereinslos") },
+    { t: "Liga", wert: r => r.v.liga || "", zeige: r => `<span class="klein">${esc(r.v.liga || "")}</span>` },
+    { t: "Platz", z: true, wert: r => r.v.platz > 0 ? -r.v.platz : NaN, zeige: r => r.v.platz > 0 ? r.v.platz + "." : "–" },
+    { t: "Pkt/Sp", z: true, wert: r => r.ppg, zeige: r => st(r.ppg, 2) },
+    { t: "Spiele", z: true, wert: r => r.g, zeige: r => st(r.g) },
+    { t: "S", z: true, wert: r => r.w, zeige: r => st(r.w) },
+    { t: "U", z: true, wert: r => r.d, zeige: r => st(r.d) },
+    { t: "N", z: true, wert: r => r.l, zeige: r => st(r.l) },
+    { t: "Siegquote", z: true, wert: r => r.quote, zeige: r => isFinite(r.quote) ? Math.round(r.quote) + " %" : "–" },
+    { t: "Tore", z: true, wert: r => r.diff, zeige: r => isFinite(r.tf) ? `${r.tf}:${r.tg}` : "–" },
+    { t: "Form", wert: r => r.formPkt, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${r.form.map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
+    { t: "Titel", z: true, wert: r => r.titel, zeige: r => st(r.titel) },
+    { t: "Nächstes Spiel", wert: r => r.v.naechster_gegner || "", zeige: r => r.v.naechster_gegner ? `${esc(r.v.naechster_gegner)} <span class="klein">${esc(r.v.naechster_ort || "")}</span>` : "–" },
+  ], zeilen, { sort: 3 });
 }
 function tabZeileVon(v) {
   const lg = LIGEN.find(l => l.idx === v.liga_idx) || LIGEN.find(l => l.name === v.liga);
