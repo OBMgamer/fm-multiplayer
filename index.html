@@ -285,7 +285,9 @@ const geldText = x => x == null || x === "" ? "–" : (/^-?\d+(\.\d+)?$/.test(St
 // Wappen und Spielerköpfe (Dateien bilder/vereine/<UID>.png und bilder/spieler/<UID>.png; fehlt eine, verschwindet das Bild)
 const BILD = (art, uid) => uid > 0 && window.FMBILDER && window.FMBILDER[art] ? window.FMBILDER[art][uid] : null;
 const wappen = (uid, gross = false) => { const b = BILD("vereine", uid); return b ? `<img class="wappen${gross ? " gross" : ""}" src="${b}" alt="">` : ""; };
-const kopf = uid => { const b = BILD("spieler", uid); return b ? `<img class="kopfbild" src="${b}" alt="">` : ""; };
+// Ersatz ohne Foto: dunkle Kopf-Silhouette wie in FM
+const SILHOUETTE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a1840"/><circle cx="32" cy="25" r="12" fill="#0b0710"/><path d="M8 64c1-14 11-22 24-22s23 8 24 22z" fill="#0b0710"/></svg>');
+const kopf = uid => { const b = BILD("spieler", uid); return `<img class="kopfbild" src="${b || SILHOUETTE}" alt="">`; };
 const ligaLogo = uid => { const b = BILD("ligen", uid); return b ? `<img class="wappen" src="${b}" alt="">` : ""; };
 const ligaUid = v => { const l = LIGEN.find(x => x.idx === v.liga_idx) || LIGEN.find(x => x.name === v.liga); return l ? l.uid : 0; };
 function farbe(s, ersatz) {
