@@ -242,6 +242,23 @@ a:hover{color:var(--gold2)}
 .karte.zu{align-self:start}
 .bestenraster>.karte{display:flex;flex-direction:column}
 .bestenraster>.karte>.bester,.bestenraster>.karte>.leer{flex:1;display:flex;align-items:center}
+.saisonraster{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:1200px){.saisonraster{grid-template-columns:1fr}}
+.statumschalter{display:flex;gap:4px;margin-left:auto}
+.statumschalter button{background:var(--panel2);border:1px solid var(--linie);color:var(--mute);font-family:var(--schmal);font-weight:600;font-size:14px;padding:6px 14px;border-radius:4px;cursor:pointer}
+.statumschalter button.an{color:var(--gold2);border-color:var(--gold);box-shadow:inset 0 -2px 0 var(--gold)}
+.statspalten{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.statspalten>div+div{border-left:1px solid var(--linie);padding-left:28px}
+@media (max-width:700px){.statspalten{grid-template-columns:1fr}.statspalten>div+div{border-left:0;padding-left:0}}
+.statblock{margin-bottom:16px}
+.stattitel{font-family:var(--schmal);font-weight:600;font-size:13px;color:var(--mute);margin-bottom:4px;letter-spacing:.2px}
+.statzeile{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:14px}
+.statzeile .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.statzeile .w{font-family:var(--schmal);font-weight:600;font-variant-numeric:tabular-nums}
+.statzeile.eins .t{font-size:16px;font-weight:600}
+.statzeile.eins .w{color:var(--gold2);font-size:20px}
+.statzeile .kopfbild{width:24px;height:24px;margin-right:2px}
+.statzeile .wappen{margin-right:4px}
 main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
 .kopf,nav{max-width:none}
 .farbband{max-width:none}
@@ -369,8 +386,8 @@ function feld(obj, ...namen) { if (!obj) return undefined; for (const n of namen
 
 // ---------------------------------------------------------------- Navigation
 const SEITEN = [
-  ["uebersicht", "Übersicht", seiteUebersicht], ["zeitung", "Zeitung", seiteZeitung], ["duelle", "Duelle", seiteDuelle],
-  ["tabellen", "Tabellen", seiteTabellen], ["kader", "Kader", seiteKader], ["transfers", "Transfers & Finanzen", seiteTransfers], ["ruhm", "Ruhmeshalle", seiteRuhm],
+  ["uebersicht", "Übersicht", seiteUebersicht], ["tabellen", "Saison", seiteTabellen], ["zeitung", "Zeitung", seiteZeitung], ["duelle", "Duelle", seiteDuelle],
+  ["kader", "Kader", seiteKader], ["transfers", "Transfers & Finanzen", seiteTransfers], ["ruhm", "Ruhmeshalle", seiteRuhm],
 ];
 function zeige(id) {
   if (id === "finanzen") id = "transfers";
@@ -708,12 +725,48 @@ function seiteDuelle(el) {
 }
 
 // ---------------------------------------------------------------- Tabellen
+// ---------------------------------------------------------------- Statistiken einer Liga (Stil wie FMs Wettbewerbs-Statistik)
+function statistiken(l, art) {
+  const z = Array.isArray(l.tabelle) ? l.tabelle : [];
+  const block = (titel, liste, fmt, umgekehrt = false) => {
+    const top = liste.filter(x => isFinite(x.w)).sort((a, b) => umgekehrt ? a.w - b.w : b.w - a.w).slice(0, 3);
+    return `<div class="statblock"><div class="stattitel">${titel}</div>${top.length ? top.map((x, i) => `<div class="statzeile${i === 0 ? " eins" : ""}">${x.bild}<span class="t">${esc(x.name)}</span>${x.extra || ""}<span class="w">${fmt(x.w)}</span></div>`).join("") : '<div class="klein">–</div>'}</div>`;
+  };
+  if (art === "teams") {
+    const teams = z.map(r => {
+      const t = r.Team || {}, uid = t.uid || TEAMUID[nm(t)], sp = num(feld(r, "LeagueGamesPlayed"));
+      const v = V.find(x => x.uid === uid || x.name === nm(t));
+      const form = v ? SPIELE.filter(s => s.gespielt && !/test|freundschaft/i.test(s.wettbewerb || "") && (s.heim === v.name || s.gast === v.name)).slice(-5).map(s => ergebnisFuer(s, v.name)) : [];
+      return { name: nm(t), bild: wappen(uid), sp, pk: num(feld(r, "LeaguePoints")), tf: num(feld(r, "LeagueGoalsFor")), tg: num(feld(r, "LeagueGoalsAgainst")), w: num(feld(r, "LeagueGamesWon")), d: num(feld(r, "LeagueGamesDrawn")), n: num(feld(r, "LeagueGamesLost")), form };
+    });
+    const gespielt = teams.filter(t => t.sp > 0);
+    const m = (f) => gespielt.map(t => ({ ...t, w: f(t) }));
+    const formBlock = (() => {
+      const mit = teams.filter(t => t.form.length).map(t => ({ ...t, w: t.form.reduce((a, e) => a + (e === "S" ? 3 : e === "U" ? 1 : 0), 0), extra: `<span class="form" style="margin:0 8px 0 auto;display:inline-flex">${t.form.map(e => `<span class="${e}" style="width:12px;height:12px;font-size:0"></span>`).join("")}</span>` }));
+      return block("Form (Manager-Teams)", mit, () => "");
+    })();
+    return `<div class="statspalten"><div>${formBlock}${block("Punkte pro Spiel", m(t => t.pk / t.sp), w => w.toFixed(2))}${block("Tore", m(t => t.tf), w => w)}${block("Gegentore (wenigste)", m(t => t.tg), w => w, true)}</div>
+      <div>${block("Tordifferenz", m(t => t.tf - t.tg), w => (w > 0 ? "+" : "") + w)}${block("Siege", m(t => t.w), w => w)}${block("Unentschieden", m(t => t.d), w => w)}${block("Niederlagen (wenigste)", m(t => t.n), w => w, true)}</div></div>`;
+  }
+  // Spieler: alle Spieler der Manager-Teams in dieser Liga (Saison, alle Wettbewerbe)
+  const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
+  const sp = vereine.flatMap(v => (v.spieler || []).filter(s => s.name).map(s => ({ s, verein: v })));
+  const f = (key, ...alt) => sp.map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: statWert(x.s, key, ...alt) })).filter(x => x.w > 0);
+  const note = sp.filter(x => statWert(x.s, "Appearances") >= 3).map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: statWert(x.s, "AverageRating", "Rating") })).filter(x => x.w > 0);
+  const zahl = w => Math.round(w), dez = w => w.toFixed(2);
+  if (!vereine.length) return '<div class="leer">In dieser Liga gibt es keinen Manager-Verein – Spielerstatistiken gibt es nur für Manager-Teams.</div>';
+  return `<div class="klein" style="margin:-4px 0 10px">Spieler der Manager-Teams dieser Liga · Saison, alle Wettbewerbe</div><div class="statspalten"><div>${block("Tore", f("Goals"), zahl)}${block("Vorlagen", f("Assists"), zahl)}${block("Expected Goals", f("ExpectedGoals"), dez)}${block("Expected Assists", f("ExpectedAssists"), dez)}${block("Gelbe Karten", f("YellowCards"), zahl)}</div>
+    <div>${block("Notenschnitt (ab 3 Spielen)", note, dez)}${block("Spieler des Spiels", f("PlayerOfTheMatchAwards"), zahl)}${block("Dribblings", f("DribblesMade"), zahl)}${block("Tacklings", f("TackleCompleted"), zahl)}${block("Ohne Gegentor", f("CleanSheets"), zahl)}</div></div>`;
+}
 function seiteTabellen(el) {
   const ligen = LIGEN.filter(l => Array.isArray(l.tabelle));
   if (!ligen.length) { el.innerHTML = karte("", '<div class="leer">Noch keine Ligadaten.</div>'); return; }
   const vereine = M.filter(m => m.v);
-  el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Ligatabelle</h2><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
-      <div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
+  el.innerHTML = `<div class="raster saisonraster" style="margin-bottom:16px">
+      <div class="karte"><div class="ddkopf"><h2>Ligatabelle</h2><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
+        <div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
+      <div class="karte statkarte"><div class="ddkopf"><h2>Statistiken</h2><div class="statumschalter"><button data-art="spieler">Spieler</button><button data-art="teams">Mannschaften</button></div></div><div id="statBox"></div></div>
+    </div>
     <div class="karte"><div class="ddkopf"><h2>Spielplan</h2><select id="spSel">${vereine.map(m => `<option value="${m.v.idx}">${esc(m.v.name)} – ${esc(m.name)}</option>`).join("")}</select></div><div id="spListe"></div></div>`;
   const ligaSel = $("#ligaSel"), spSel = $("#spSel");
   const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
@@ -742,8 +795,11 @@ function seiteTabellen(el) {
     const sp = SPIELE.filter(s => s.heim === v.name || s.gast === v.name);
     $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") || '<div class="leer">Keine Spiele.</div>';
   };
-  ligaSel.onchange = zeigeLiga; spSel.onchange = zeigeSpielplan;
-  zeigeLiga(); if (vereine.length) zeigeSpielplan();
+  const statArt = () => sessionStorageGet("statart") || "spieler";
+  const zeigeStat = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt())); $("#statBox").innerHTML = statistiken(l, statArt()); };
+  el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
+  ligaSel.onchange = () => { zeigeLiga(); zeigeStat(); }; spSel.onchange = zeigeSpielplan;
+  zeigeLiga(); zeigeStat(); if (vereine.length) zeigeSpielplan();
 }
 
 // ---------------------------------------------------------------- Kader
@@ -957,7 +1013,7 @@ function trophaeen(m) {
     v.erfolge.forEach(r => {
       if (!r || typeof r !== "object") return;
       const art = pokalArt(nm(r.Competition));
-      const siege = Array.isArray(r.Winners) ? r.Winners : [];
+      const siege = Array.isArray(r.Winners) ? r.Winners : (r.Winners && typeof r.Winners === "object" ? String(r.Winners.Years || "").split(/[,;]/).map(x => x.trim()).filter(Boolean) : []);
       siege.forEach(w => { const y = jahrVon(typeof w === "object" ? (w.Year || w.Season || nm(w) || JSON.stringify(w)) : w); if (y && (jahre.has(y) || jahre.has(y - 1))) z[art]++; });
     });
   });
@@ -1015,15 +1071,17 @@ function bestenKaesten() {
   const doppelt = new Set(); const alle = sp.filter(s => !doppelt.has(s.verein_uid + "_" + s.uid) && doppelt.add(s.verein_uid + "_" + s.uid));
   // Zuwachs seit Savebeginn = aktueller Wert minus Startstand (von der Mod beim ersten Export gemerkt)
   const seit = (s, k) => { const a = num(s[k]), b = num(s["b_" + k]); return isFinite(a) && isFinite(b) ? a - b : NaN; };
-  const spiele = s => seit(s, "v_spiele");
-  const note = s => { const n = spiele(s); if (!(n >= 5)) return NaN; const a = num(s.v_note) * num(s.v_spiele), b = num(s.b_v_note) * num(s.b_v_spiele); const w = (a - (isFinite(b) ? b : 0)) / n; return isFinite(w) && w > 0 ? w : NaN; };
+  // Spiele/Tore/Vorlagen/Note: von der Mod über alle Saisons seit Savebeginn aufsummiert (FM liefert Vereinswerte nur je Saison)
+  const spiele = s => num(s.seit_spiele);
+  const note = s => spiele(s) >= 5 ? num(s.seit_note) : NaN;
   const kaesten = [
     ["Spiele seit Savebeginn", spiele, w => Math.round(w)],
-    ["Tore seit Savebeginn", s => seit(s, "v_tore"), w => Math.round(w)],
-    ["Vorlagen seit Savebeginn", s => seit(s, "v_vorlagen"), w => Math.round(w)],
+    ["Tore seit Savebeginn", s => num(s.seit_tore), w => Math.round(w)],
+    ["Vorlagen seit Savebeginn", s => num(s.seit_vorlagen), w => Math.round(w)],
     ["Notenschnitt seit Savebeginn (ab 5 Spielen)", note, w => w.toFixed(2)],
     ["Ablösen seit Savebeginn", s => seit(s, "abloese_gesamt"), w => euro(w)],
-    ["Tage beim Verein seit Savebeginn", s => s.seit_tag > 0 && heute > 0 ? heute - Math.max(s.seit_tag, start) : NaN, w => Math.round(w).toLocaleString("de-DE")],
+    // Tage seit Savebeginn; bei Gleichstand gewinnt, wer schon länger im Verein ist
+    ["Tage beim Verein seit Savebeginn", s => s.seit_tag > 0 && heute > 0 ? heute - Math.max(s.seit_tag, start) + 1 + (start - Math.min(s.seit_tag, start)) / 1e6 : NaN, w => Math.floor(w).toLocaleString("de-DE")],
     ["Titel seit Savebeginn", s => seit(s, "titel"), w => Math.round(w)],
     ["Marktwert", s => geld(s.wert), w => euro(w)],
   ];
