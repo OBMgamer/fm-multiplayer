@@ -238,6 +238,10 @@ a:hover{color:var(--gold2)}
 .bestbild{width:58px;height:58px;border-radius:50%;object-fit:cover;background:var(--panel2);box-shadow:0 0 0 2px var(--gold)}
 .bestname{font-family:var(--schmal);font-weight:600;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bestwert{margin-left:auto;font-family:var(--schmal);font-weight:700;font-size:24px;color:var(--gold2);white-space:nowrap}
+.raster{align-items:stretch}
+.karte.zu{align-self:start}
+.bestenraster>.karte{display:flex;flex-direction:column}
+.bestenraster>.karte>.bester,.bestenraster>.karte>.leer{flex:1;display:flex;align-items:center}
 main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
 .kopf,nav{max-width:none}
 .farbband{max-width:none}
@@ -862,7 +866,8 @@ function generischeTabelle(liste, max = 50) {
   if (!Array.isArray(liste) || !liste.length) return "";
   const recs = liste.filter(x => x && typeof x === "object" && !Array.isArray(x) && !("ref" in x));
   if (!recs.length) return `<div>${liste.slice(0, max).map(x => `<span class="chip">${esc(nm(x))}</span>`).join("")}</div>`;
-  const keys = [...new Set(recs.flatMap(r => Object.keys(r)))].filter(k => recs.some(r => { const v = r[k]; return v != null && v !== "" && typeof v !== "object" || (v && v.name); })).slice(0, 8);
+  const AUS = new Set(["MissingHistoryString", "StageName", "HostNation", "HostStadium", "SortValue", "JointFirstPlaced"]);
+  const keys = [...new Set(recs.flatMap(r => Object.keys(r)))].filter(k => !AUS.has(k)).filter(k => recs.some(r => { const v = r[k]; return v != null && v !== "" && typeof v !== "object" || (v && v.name); })).slice(0, 8);
   return `<div class="tabwrap"><table><thead><tr>${keys.map(k => `<th>${esc(schoen(k))}</th>`).join("")}</tr></thead><tbody>${recs.slice(0, max).map(r => `<tr>${keys.map(k => `<td>${Array.isArray(r[k]) ? r[k].map(x => refBild(x) + esc(nm(x))).join(", ") : refBild(r[k]) + esc(nm(r[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 function refBild(x) {
