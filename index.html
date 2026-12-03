@@ -630,23 +630,43 @@ function schoen(k) {
 // ---------------------------------------------------------------- Finanzen
 function seiteFinanzen(el) {
   const mv = M.filter(m => m.v);
-  const maxK = Math.max(1, ...mv.map(m => Math.abs(m.v.kontostand || 0)));
-  el.innerHTML = `<div class="raster r3">${mv.map(m => {
-    const v = m.v;
-    const kaderwert = (v.spieler || []).reduce((a, s) => a + (geld(s.wert) || 0), 0);
-    return `<div class="karte mgr"><div class="band" style="background:${m.farbe}"></div><div class="name">${esc(v.name)}</div><div class="verein">${esc(m.name)}</div>
-      <div class="klein">Kontostand</div><div class="gross" style="color:${(v.kontostand || 0) < 0 ? "var(--schlecht)" : "var(--text)"}">${isFinite(v.kontostand) && v.kontostand !== -1 ? euro(v.kontostand) : "–"}</div>
-      <div class="balken" style="margin:6px 0 12px"><i style="width:${Math.min(100, Math.abs(v.kontostand || 0) / maxK * 100)}%;background:${(v.kontostand || 0) < 0 ? "var(--schlecht)" : m.farbe}"></i></div>
-      ${[["Transferbudget", euro(v.transferbudget)], ["Gehaltsbudget", euro(v.gehaltsbudget)], ["Davon frei", euro(v.gehaltsbudget_rest)], ["Gehälter aktuell", esc(geldText(v.gehaelter))], ["Kaderwert", euro(kaderwert)],
-        ["Transferbilanz Vorjahr", isFinite(v.vorjahr_ProfitLoss) && v.vorjahr_ProfitLoss !== -1 ? euro(v.vorjahr_ProfitLoss) : "–"]]
-        .map(([l, w]) => `<div class="erg"><span class="t klein">${l}</span><span>${w}</span></div>`).join("")}
-    </div>`;
-  }).join("")}</div><div class="karte" style="margin-top:16px"><h2>Kontostand im Verlauf</h2><div id="kurve"></div></div>`;
-  kurve($("#kurve"), mv.map(m => ({ name: m.v.name, farbe: m.farbe, punkte: (H.verlauf || []).map(s => { const v = (s.vereine || []).find(x => x.uid === m.v.uid); return v && v.kontostand !== -1 ? [s.tag, v.kontostand, s.datum] : null; }).filter(Boolean) })));
+  const kw = v => (v.spieler || []).reduce((a, s) => a + (geld(s.wert) || 0), 0);
+  const zahl = x => isFinite(x) && x !== -1 ? x : NaN;
+  const vOpt = [{ w: "", t: "Alle Manager-Vereine" }, ...mv.map(m => ({ w: m.v.idx, t: m.v.name + " – " + m.name }))];
+  const merk = sessionStorageGet("fin_verein") || "";
+  el.innerHTML = `<div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Finanzen</h2>
+      <select id="finSel">${vOpt.map(o => `<option value="${esc(o.w)}" ${String(o.w) === merk ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div>
+      <div id="finInhalt"></div></div>
+    <div class="karte"><h2 id="kurveTitel">Kontostand im Verlauf</h2><div id="kurve"></div></div>`;
+  const zeichne = () => {
+    const w = $("#finSel").value; sessionStorageSet("fin_verein", w);
+    const m = w ? mv.find(x => String(x.v.idx) === w) : null;
+    if (m) {
+      const v = m.v, k = zahl(v.kontostand);
+      const kacheln = [["Kontostand", `<span style="color:${k < 0 ? "var(--schlecht)" : "var(--text)"}">${euro(k)}</span>`], ["Transferbudget", euro(zahl(v.transferbudget))],
+        ["Gehaltsbudget", euro(zahl(v.gehaltsbudget))], ["Davon frei", euro(zahl(v.gehaltsbudget_rest))], ["Gehälter aktuell", esc(geldText(v.gehaelter))],
+        ["Kaderwert", euro(kw(v))], ["Transferbilanz Vorjahr", euro(zahl(v.vorjahr_ProfitLoss))]];
+      $("#finInhalt").innerHTML = `<div class="trkopf" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${kacheln.map(([t, x]) => `<div class="zahl"><div class="w">${x}</div><div class="l">${t}</div></div>`).join("")}</div>
+        <div class="klein" style="margin-top:10px">Rang im Vergleich der Manager-Vereine: Kontostand ${rang(m, x => zahl(x.v.kontostand))}. · Kaderwert ${rang(m, x => kw(x.v))}. · Transferbudget ${rang(m, x => zahl(x.v.transferbudget))}.</div>`;
+    } else {
+      sortTabelle($("#finInhalt"), [
+        { t: "Verein", wert: r => r.v.name, zeige: r => `<span class="punkt" style="background:${r.farbe}"></span>${esc(r.v.name)} <span class="klein">${esc(r.name)}</span>` },
+        { t: "Kontostand", z: true, wert: r => zahl(r.v.kontostand), zeige: r => `<span style="color:${zahl(r.v.kontostand) < 0 ? "var(--schlecht)" : "inherit"}">${euro(zahl(r.v.kontostand))}</span>` },
+        { t: "Transferbudget", z: true, wert: r => zahl(r.v.transferbudget), zeige: r => euro(zahl(r.v.transferbudget)) },
+        { t: "Gehaltsbudget", z: true, wert: r => zahl(r.v.gehaltsbudget), zeige: r => euro(zahl(r.v.gehaltsbudget)) },
+        { t: "Davon frei", z: true, wert: r => zahl(r.v.gehaltsbudget_rest), zeige: r => euro(zahl(r.v.gehaltsbudget_rest)) },
+        { t: "Kaderwert", z: true, wert: r => kw(r.v), zeige: r => euro(kw(r.v)) },
+      ], mv, { sort: 1 });
+    }
+    $("#kurveTitel").textContent = "Kontostand im Verlauf" + (m ? " – " + m.v.name : "");
+    kurve($("#kurve"), (m ? [m] : mv).map(x => ({ name: x.v.name, farbe: x.farbe, punkte: (H.verlauf || []).map(sn => { const v = (sn.vereine || []).find(y => y.uid === x.v.uid); return v && v.kontostand !== -1 ? [sn.tag, v.kontostand, sn.datum] : null; }).filter(Boolean) })));
+  };
+  const rang = (m, f) => mv.slice().sort((a, b) => (isNaN(f(b)) ? -Infinity : f(b)) - (isNaN(f(a)) ? -Infinity : f(a))).indexOf(m) + 1;
+  $("#finSel").onchange = zeichne; zeichne();
 }
 function kurve(el, reihen) {
   const alle = reihen.flatMap(r => r.punkte);
-  if (alle.length < 2) { el.innerHTML = '<div class="leer">Der Verlauf füllt sich mit jedem Export.</div>'; return; }
+  if (alle.length < 2 || !reihen.some(r => r.punkte.length > 1)) { el.innerHTML = '<div class="leer">Der Verlauf füllt sich mit jedem Export.</div>'; return; }
   const W = 1000, Hh = 260, p = { l: 70, r: 16, t: 12, b: 26 };
   const xs = alle.map(a => a[0]), ys = alle.map(a => a[1]);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(0, ...ys), y1 = Math.max(...ys);
