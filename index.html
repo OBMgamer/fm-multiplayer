@@ -594,7 +594,7 @@ function seiteTransfers(el) {
     const rein = l.filter(t => t.typ === "zugang"), raus = l.filter(t => t.typ === "abgang");
     const vereine = v ? [v] : M.filter(m => m.v).map(m => m.v);
     const summe = (arr, f) => arr.reduce((a, x) => a + (isFinite(f(x)) ? f(x) : 0), 0);
-    const ausgaben = summe(vereine, x => num(x.transfers_ausgaben)), einnahmen = summe(vereine, x => num(x.transfers_einnahmen));
+    const ausgaben = summe(rein, x => x.abloese), einnahmen = summe(raus, x => x.abloese);
     const kacheln = [["Zugänge", rein.length], ["Abgänge", raus.length], ["Ablösen bezahlt", euro(ausgaben)], ["Ablösen erhalten", euro(einnahmen)],
       ["Transferbilanz", `<span style="color:${einnahmen - ausgaben < 0 ? "var(--schlecht)" : "var(--gut)"}">${euro(einnahmen - ausgaben)}</span>`],
       ["Marktwert rein / raus", `${euro(summe(rein, x => x.wert))} / ${euro(summe(raus, x => x.wert))}`]].filter(k => k[0] !== "Marktwert rein / raus" || summe(l, x => x.wert) > 0);
