@@ -230,7 +230,7 @@ a:hover{color:var(--gold2)}
 .wappen.gross{width:26px;height:26px;vertical-align:-8px}
 .kopfbild{width:26px;height:26px;object-fit:cover;border-radius:50%;vertical-align:-8px;margin-right:8px;background:var(--panel2);box-shadow:0 0 0 1px rgba(212,168,74,.3)}
 .duell{color:#ff5a86;font-weight:700}
-#spListe .mgr,#ligaTab .mgr{color:#ff5a86;font-weight:700}
+#spListe .mgrrot,#ligaTab .mgrrot{color:#ff5a86;font-weight:700}
 .bestenraster{grid-template-columns:repeat(4,minmax(0,1fr))}
 .bestenraster h2{margin-bottom:10px}
 @media (max-width:1300px){.bestenraster{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -442,8 +442,8 @@ function ergZeile(s, mitWettbewerb = true) {
   const hm = istMensch(s.heim, s.heim_uid), gm = istMensch(s.gast, s.gast_uid);
   const sc = s.gespielt ? `${s.ht}:${s.at}` : (s.anstoss || "–:–");
   return `<div class="erg">${mitWettbewerb ? `<span class="wb">${esc(kurzDatum(s))}${s.wettbewerb ? " · " + esc(s.wettbewerb) : ""}</span>` : ""}
-    <span class="t r${hm ? " mgr" : ""}" style="${hm ? "font-weight:700" : ""}">${esc(s.heim)}${wappen(s.heim_uid).replace('margin-right:7px', '')}</span><span class="s">${esc(sc)}</span>
-    <span class="t${gm ? " mgr" : ""}" style="${gm ? "font-weight:700" : ""}">${wappen(s.gast_uid)}${esc(s.gast)}</span></div>`;
+    <span class="t r${hm ? " mgrrot" : ""}" style="${hm ? "font-weight:700" : ""}">${esc(s.heim)}${wappen(s.heim_uid).replace('margin-right:7px', '')}</span><span class="s">${esc(sc)}</span>
+    <span class="t${gm ? " mgrrot" : ""}" style="${gm ? "font-weight:700" : ""}">${wappen(s.gast_uid)}${esc(s.gast)}</span></div>`;
 }
 function kurzDatum(s) { const t = s.datum || ""; const m = String(t).match(/\d{1,2}[./]\d{1,2}[./]\d{2,4}/); return m ? m[0] : t.split(" ").slice(0, 3).join(" "); }
 function sortTabelle(el, spalten, zeilen, opt = {}) {
@@ -797,7 +797,7 @@ function seiteTabellen(el) {
     $("#ligaInfo").innerHTML = (BILD("ligen", l.uid) ? `<img src="${BILD("ligen", l.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + (mensch.length ? "Manager in dieser Liga: " : "") + (mensch.length ? mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "");
     const sp = [
       { t: "#", z: true, wert: r => num(feld(r, "TablePosition", "Position")) || z.indexOf(r) + 1 },
-      { t: "Verein", wert: r => nm(r.Team), zeige: r => { const m = mgrVonVerein(nm(r.Team)); return wappen((r.Team || {}).uid) + (m ? `<span class="mgr">${esc(nm(r.Team))}</span>` : esc(nm(r.Team))) + (m ? ` <span class="klein">(${esc(m.name)})</span>` : ""); } },
+      { t: "Verein", wert: r => nm(r.Team), zeige: r => { const m = mgrVonVerein(nm(r.Team)); return wappen((r.Team || {}).uid) + (m ? `<span class="mgrrot">${esc(nm(r.Team))}</span>` : esc(nm(r.Team))) + (m ? ` <span class="klein">(${esc(m.name)})</span>` : ""); } },
       { t: "Sp", z: true, wert: r => num(feld(r, "LeagueGamesPlayed")) },
       { t: "S", z: true, wert: r => num(feld(r, "LeagueGamesWon")) },
       { t: "U", z: true, wert: r => num(feld(r, "LeagueGamesDrawn")) },
