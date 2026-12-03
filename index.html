@@ -408,12 +408,13 @@ function ergZeile(s, mitWettbewerb = true) {
 }
 function kurzDatum(s) { const t = s.datum || ""; const m = String(t).match(/\d{1,2}[./]\d{1,2}[./]\d{2,4}/); return m ? m[0] : t.split(" ").slice(0, 3).join(" "); }
 function sortTabelle(el, spalten, zeilen, opt = {}) {
-  let sk = opt.sort ?? -1, ab = opt.ab ?? true;
+  let sk = opt.sort ?? -1, ab = opt.ab ?? true, alleZeigen = false;
   const zeichne = () => {
     const z = [...zeilen];
     if (sk >= 0) { const sp = spalten[sk]; z.sort((a, b) => { const x = sp.wert(a), y = sp.wert(b); const r = (typeof x === "number" && typeof y === "number") ? ((isNaN(x) ? -Infinity : x) - (isNaN(y) ? -Infinity : y)) : String(x ?? "").localeCompare(String(y ?? ""), "de"); return ab ? -r : r; }); }
     el.innerHTML = `<div class="tabwrap"><table><thead><tr>${spalten.map((s, i) => `<th class="sort ${s.z ? "z" : ""}" data-i="${i}">${s.t}${i === sk ? (ab ? " ▾" : " ▴") : ""}</th>`).join("")}</tr></thead>
-      <tbody>${z.map(r => `<tr class="${opt.klasse ? opt.klasse(r) : ""}">${spalten.map(s => `<td class="${s.z ? "z" : ""}">${s.zeige ? s.zeige(r) : esc(s.wert(r) ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      <tbody>${(opt.max && !alleZeigen ? z.slice(0, opt.max) : z).map(r => `<tr class="${opt.klasse ? opt.klasse(r) : ""}">${spalten.map(s => `<td class="${s.z ? "z" : ""}">${s.zeige ? s.zeige(r) : esc(s.wert(r) ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    if (opt.max && z.length > opt.max) { el.insertAdjacentHTML("beforeend", `<button class="mehr">${alleZeigen ? "weniger anzeigen" : "alle " + z.length + " anzeigen"}</button>`); el.querySelector(".mehr").onclick = () => { alleZeigen = !alleZeigen; zeichne(); }; }
     el.querySelectorAll("th").forEach(th => th.onclick = () => { const i = +th.dataset.i; if (i === sk) ab = !ab; else { sk = i; ab = true; } zeichne(); });
   };
   zeichne();
@@ -951,6 +952,22 @@ function rekorde(m) {
   const serie = bed => { let max = 0, akt = 0; l.forEach(x => { if (bed(x)) { akt++; max = Math.max(max, akt); } else akt = 0; }); return max; };
   return { sieg, nied, torreich, siege: serie(x => x.f > x.g), ungeschlagen: serie(x => x.f >= x.g), niederlagen: serie(x => x.f < x.g), anzahl: l.length };
 }
+function spielerTabelle(box) {
+  const liste = M.filter(m => m.v).flatMap(m => (m.v.spieler || []).filter(s => s.name).map(s => ({ s, m, v: m.v,
+    sp: statWert(s, "Appearances"), tore: statWert(s, "Goals"), vorl: statWert(s, "Assists"), note: statWert(s, "AverageRating", "Rating") })));
+  const zahl = x => isFinite(x) ? Math.round(x) : "–";
+  sortTabelle(box, [
+    { t: "Spieler", wert: r => r.s.name, zeige: r => `${kopf(r.s.uid)}<b>${esc(r.s.name)}</b>` },
+    { t: "Verein", wert: r => r.v.name, zeige: r => `${wappen(r.v.uid)}${esc(r.v.name)}` },
+    { t: "Manager", wert: r => r.m.name, zeige: r => `<span class="klein">${esc(r.m.name)}</span>` },
+    { t: "Pos", wert: r => r.s.pos || "" },
+    { t: "Alter", z: true, wert: r => r.s.alter > 0 ? r.s.alter : NaN, zeige: r => r.s.alter > 0 ? r.s.alter : "–" },
+    { t: "Spiele", z: true, wert: r => r.sp, zeige: r => zahl(r.sp) },
+    { t: "Tore", z: true, wert: r => r.tore, zeige: r => r.tore > 0 ? `<b>${zahl(r.tore)}</b>` : zahl(r.tore) },
+    { t: "Vorlagen", z: true, wert: r => r.vorl, zeige: r => zahl(r.vorl) },
+    { t: "Notenschnitt", z: true, wert: r => r.note > 0 ? r.note : NaN, zeige: r => r.note > 0 ? r.note.toFixed(2) : "–" },
+  ], liste, { sort: 6, max: 25 });
+}
 function errungenschaften(box) {
   const zeilen = M.map(m => ({ m, t: trophaeen(m), r: rekorde(m) }));
   zeilen.forEach(z => z.summe = Object.values(z.t).reduce((a, b) => a + b, 0));
@@ -978,11 +995,13 @@ function seiteRuhm(el) {
   const liste = (arr, fmt) => arr.map((x, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t">${kopf(x.s.uid)}${esc(x.s.name)} <span class="klein">${esc(x.s.verein)}</span></span><span>${fmt(x.w)}</span></div>`).join("") || '<div class="leer">Noch keine Daten.</div>';
   const rekord = (t, x) => x ? `<div class="erg"><span class="t klein">${t}</span><span>${esc(x.heim)} ${x.ht}:${x.at} ${esc(x.gast)}</span></div>` : "";
   el.innerHTML = `<div class="karte" style="margin-bottom:16px"><h2>Errungenschaften</h2><div id="errTab"></div></div>
+    <div class="karte" style="margin-bottom:16px"><h2>Spieler der Manager-Teams (Saison)</h2><div id="spTab"></div></div>
     <div class="raster r2" style="margin-top:16px">
       <div class="karte"><h2>Karrierebilanz der Manager</h2><div class="leiste"><select id="mgrSel">${M.map(m => `<option value="${m.idx}">${esc(m.name)}${m.v ? " – " + esc(m.v.name) : ""}</option>`).join("")}</select></div><div id="mgrBox"></div></div>
       <div class="karte"><h2>Liga-Historie</h2><div class="leiste"><select id="histSel">${LIGEN.filter(l => (l.historie || []).length || (l.awards || []).length).map(l => `<option value="${l.idx}">${esc(l.name)}</option>`).join("")}</select></div><div id="histBox"></div></div>
     </div>`;
   errungenschaften($("#errTab"));
+  spielerTabelle($("#spTab"));
   const mgrSel = $("#mgrSel"), histSel = $("#histSel");
   const gM = sessionStorageGet("karriere"); if (gM && M.some(m => String(m.idx) === gM)) mgrSel.value = gM;
   const gH = sessionStorageGet("historie"); if (gH && [...histSel.options].some(o => o.value === gH)) histSel.value = gH;
