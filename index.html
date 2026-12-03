@@ -40,6 +40,10 @@ details.karte>summary::after{content:"▾";color:var(--mute);font-size:14px;tran
 details.karte[open]>summary::after{transform:rotate(180deg)}
 details.karte>summary:hover h2,details.karte>summary:hover::after{color:var(--akzent2)}
 details.karte>.klappinhalt{padding:0 18px 16px}
+.ddkopf{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.ddkopf h2{margin:0}
+.ddkopf select{max-width:100%}
+.mehr{background:none;border:0;color:var(--akzent2);font:inherit;font-size:13px;cursor:pointer;padding:8px 0 0;text-decoration:underline}
 .klappleiste{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
 .klappleiste button{background:var(--panel2);color:var(--mute);border:1px solid var(--linie);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
 .klappleiste button:hover{color:var(--text)}
@@ -250,6 +254,18 @@ function sortTabelle(el, spalten, zeilen, opt = {}) {
   };
   zeichne();
 }
+/** Kasten mit Auswahlliste; Auswahl wird in der Sitzung gemerkt */
+function auswahlKarte(titel, key, optionen, zeichne) {
+  const id = "dd_" + key.replace(/\W/g, "");
+  const merk = sessionStorageGet("dd_" + key);
+  const wert = optionen.some(o => String(o.w) === merk) ? merk : (optionen[0] ? String(optionen[0].w) : "");
+  setTimeout(() => {
+    const sel = document.getElementById(id), box = document.getElementById(id + "_i"); if (!sel || !box) return;
+    const z = () => { sessionStorageSet("dd_" + key, sel.value); try { zeichne(box, sel.value); } catch (e) { box.innerHTML = `<div class="leer">${esc(e.message)}</div>`; } };
+    sel.onchange = z; z();
+  });
+  return `<div class="karte"><div class="ddkopf"><h2>${titel}</h2><select id="${id}">${optionen.map(o => `<option value="${esc(o.w)}" ${String(o.w) === wert ? "selected" : ""}>${esc(o.t)}</option>`).join("")}</select></div><div id="${id}_i"></div></div>`;
+}
 let klappNr = 0;
 /** einklappbarer Kasten; Zustand je Kasten in der Sitzung gemerkt */
 function klapp(titel, info, html, id, offen = false, stil = "") {
@@ -441,33 +457,40 @@ function seiteDuelle(el) {
   const tabelle = `<table><thead><tr><th>#</th><th>Manager</th><th class="z">Sp</th><th class="z">S</th><th class="z">U</th><th class="z">N</th><th class="z">Tore</th><th class="z">Pkt</th></tr></thead><tbody>
     ${gesamt.map((g, i) => `<tr><td>${i + 1}</td><td><span class="punkt" style="background:${(M.find(m => m.name === g.n) || {}).farbe}"></span>${esc(g.n)}</td><td class="z">${g.s + g.u + g.nn}</td><td class="z">${g.s}</td><td class="z">${g.u}</td><td class="z">${g.nn}</td><td class="z">${g.tf}:${g.tg}</td><td class="z"><b>${g.pk}</b></td></tr>`).join("")}</tbody></table>`;
   const kommend = SPIELE.filter(s => !s.gespielt && trainer(s, "h") && trainer(s, "g"));
-  el.innerHTML = `<div class="raster r2">${karte("Ewige Tabelle der Manager-Duelle", tabelle)}${karte("Anstehende Duelle", kommend.map(s => ergZeile(s)).join("") || '<div class="leer">Aktuell kein Duell angesetzt.</div>')}</div>
-    <div style="margin-top:16px">${klapp("Direkter Vergleich", "Bilanz jeder gegen jeden", matrix, "duell_matrix")}</div>
-    <div style="margin-top:16px">${klapp(`Alle Duelle (${duelle.length})`, duelle.length ? "zuletzt: " + esc(duelle[duelle.length - 1].heim + " " + duelle[duelle.length - 1].ht + ":" + duelle[duelle.length - 1].at + " " + duelle[duelle.length - 1].gast) : "",  duelle.slice().reverse().map(s => ergZeile(s) .replace('<span class="t r"', `<span class="t r" title="${esc(trainer(s, "h"))}"`)).join("") || '<div class="leer">Noch keine Duelle gespielt.</div>', "duell_alle")}</div>`;
-  klappMerken(el);
+  el.innerHTML = `<div class="raster r2">${karte("Ewige Tabelle der Manager-Duelle", duelle.length ? tabelle : '<div class="leer">Noch keine Duelle gespielt – die Tabelle füllt sich ab dem ersten Manager-Duell.</div>')}${karte(`Anstehende Duelle${kommend.length > 8 ? " (nächste 8 von " + kommend.length + ")" : ""}`, kommend.slice(0, 8).map(s => ergZeile(s)).join("") || '<div class="leer">Aktuell kein Duell angesetzt.</div>')}</div>
+    <div class="raster r2" style="margin-top:16px">
+      ${auswahlKarte("Direkter Vergleich", "duell_mgr", M.map(m => ({ w: m.name, t: m.name + (m.v ? " – " + m.v.name : "") })), (box, a) => {
+        const zeilen = namen.filter(b => b !== a).map(b => ({ b, x: st[key(a, b)] })).filter(z => z.x).sort((p, q) => (q.x.s * 3 + q.x.u) - (p.x.s * 3 + p.x.u));
+        const naechste = kommend.filter(s => trainer(s, "h") === a || trainer(s, "g") === a).slice(0, 3);
+        box.innerHTML = (zeilen.length ? "" : `<div class="leer">${esc(a)} hatte noch kein Duell gegen einen anderen Manager.</div>`) + (naechste.length ? `<div class="klein" style="margin-top:8px">Nächste Duelle</div>` + naechste.map(s => ergZeile(s)).join("") : "") + (zeilen.length ? `<div class="klein" style="margin-top:8px">Bilanz</div>` : "") + zeilen.map(({ b, x }) => `<div class="erg"><span class="t">gegen <b>${esc(b)}</b></span>${x ? `<span><b style="color:var(--gut)">${x.s}</b> S · ${x.u} U · <b style="color:var(--schlecht)">${x.n}</b> N</span><span class="klein" style="min-width:50px;text-align:right">${x.tf}:${x.tg}</span>` : '<span class="klein">noch kein Duell</span>'}</div>`).join("");
+      })}
+      ${auswahlKarte(`Alle Duelle (${duelle.length})`, "duell_liste", [{ w: "", t: "Alle Manager" }, ...M.map(m => ({ w: m.name, t: m.name }))], (box, a) => {
+        const l = duelle.filter(s => !a || trainer(s, "h") === a || trainer(s, "g") === a).slice().reverse();
+        box.innerHTML = l.map(s => ergZeile(s)).join("") || '<div class="leer">Noch keine Duelle gespielt.</div>';
+      })}
+    </div>`;
 }
 
 // ---------------------------------------------------------------- Tabellen
 function seiteTabellen(el) {
-  if (!LIGEN.length) { el.innerHTML = karte("", '<div class="leer">Noch keine Ligadaten.</div>'); return; }
-  const ligenMitMensch = LIGEN.filter(l => Array.isArray(l.tabelle));
-  const tabInfo = l => {
-    const z = l.tabelle || []; const erster = z[0] ? nm(z[0].Team) : "";
+  const ligen = LIGEN.filter(l => Array.isArray(l.tabelle));
+  if (!ligen.length) { el.innerHTML = karte("", '<div class="leer">Noch keine Ligadaten.</div>'); return; }
+  const vereine = M.filter(m => m.v);
+  el.innerHTML = `<div class="leiste"><select id="ligaSel">${ligen.map(l => `<option value="${l.idx}">${esc(l.name)}${l.jahr ? " · " + esc(l.jahr) : ""}</option>`).join("")}</select></div>
+    <div class="karte" style="margin-bottom:22px"><div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div></div>
+    <h2>Spielplan</h2><div class="leiste"><select id="spSel">${vereine.map(m => `<option value="${m.v.idx}">${esc(m.v.name)} – ${esc(m.name)}</option>`).join("")}</select></div>
+    <div class="karte" id="spListe"></div>`;
+  const ligaSel = $("#ligaSel"), spSel = $("#spSel");
+  const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
+  const gS = sessionStorageGet("spielplan"); if (gS && vereine.some(m => String(m.v.idx) === gS)) spSel.value = gS;
+  const zeigeLiga = () => {
+    sessionStorageSet("liga", ligaSel.value);
+    const l = ligen.find(x => String(x.idx) === ligaSel.value), z = l.tabelle;
     const mensch = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).sort((a, b) => (a.v.platz || 99) - (b.v.platz || 99));
-    return `Spitze: <b style="color:var(--text)">${esc(erster)}</b>` + (mensch.length ? " · " + mensch.map(m => `${esc(m.v.name)} ${m.v.platz > 0 ? m.v.platz + "." : ""}`).join(", ") : "");
-  };
-  el.innerHTML = klappLeiste + `<h2 style="margin-top:4px">Ligatabellen</h2>` + ligenMitMensch.map((l, i) => klapp(esc(l.name) + (l.jahr ? " · " + esc(l.jahr) : ""), tabInfo(l), `<div id="lt${i}"></div>`, "tab_" + l.name, i === 0 && ligenMitMensch.length === 1, "margin-bottom:10px")).join("") +
-    `<h2 style="margin-top:22px">Spielpläne der Manager</h2><div class="raster r2">${M.filter(m => m.v).map(m => {
-      const sp = SPIELE.filter(s => s.heim === m.v.name || s.gast === m.v.name);
-      const n = sp.find(s => !s.gespielt);
-      return klapp(esc(m.v.name), `${esc(m.name)}${n ? " · nächstes: " + esc(n.heim === m.v.name ? n.gast : n.heim) : ""}`, sp.slice(-40).map(s => ergZeile(s)).join("") || '<div class="leer">Keine Spiele.</div>', "sp_" + m.v.name);
-    }).join("")}</div>`;
-  klappMerken(el);
-  ligenMitMensch.forEach((l, i) => {
-    const z = l.tabelle;
+    $("#ligaInfo").innerHTML = mensch.length ? "Manager in dieser Liga: " + mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "";
     const sp = [
       { t: "#", z: true, wert: r => num(feld(r, "TablePosition", "Position")) || z.indexOf(r) + 1 },
-      { t: "Verein", wert: r => nm(r.Team) },
+      { t: "Verein", wert: r => nm(r.Team), zeige: r => { const m = mgrVonVerein(nm(r.Team)); return esc(nm(r.Team)) + (m ? ` <span class="klein">(${esc(m.name)})</span>` : ""); } },
       { t: "Sp", z: true, wert: r => num(feld(r, "LeagueGamesPlayed")) },
       { t: "S", z: true, wert: r => num(feld(r, "LeagueGamesWon")) },
       { t: "U", z: true, wert: r => num(feld(r, "LeagueGamesDrawn")) },
@@ -475,9 +498,17 @@ function seiteTabellen(el) {
       { t: "Tore", z: true, wert: r => feld(r, "LeagueGoalsForAgainst") ?? "" },
       { t: "Diff", z: true, wert: r => num(feld(r, "LeagueGoalDifference")) },
       { t: "Pkt", z: true, wert: r => num(feld(r, "LeaguePoints")), zeige: r => `<b>${esc(feld(r, "LeaguePoints") ?? "")}</b>` },
-    ].filter((s, k) => k < 2 || z.some(r => { const w = s.wert(r); return w !== "" && !(typeof w === "number" && isNaN(w)); }));
-    sortTabelle($("#lt" + i), sp, z, { klasse: r => { const t = r.Team || {}; return M.some(m => m.v && (m.v.idx === t.idx || (t.uid && m.v.uid === t.uid) || m.v.name === nm(t))) ? "mensch" : ""; } });
-  });
+    ].filter((c, k) => k < 2 || z.some(r => { const w = c.wert(r); return w !== "" && !(typeof w === "number" && isNaN(w)); }));
+    sortTabelle($("#ligaTab"), sp, z, { klasse: r => { const t = r.Team || {}; return M.some(m => m.v && (m.v.idx === t.idx || (t.uid && m.v.uid === t.uid) || m.v.name === nm(t))) ? "mensch" : ""; } });
+  };
+  const zeigeSpielplan = () => {
+    sessionStorageSet("spielplan", spSel.value);
+    const v = VIDX[spSel.value]; if (!v) return;
+    const sp = SPIELE.filter(s => s.heim === v.name || s.gast === v.name);
+    $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") || '<div class="leer">Keine Spiele.</div>';
+  };
+  ligaSel.onchange = zeigeLiga; spSel.onchange = zeigeSpielplan;
+  zeigeLiga(); if (vereine.length) zeigeSpielplan();
 }
 
 // ---------------------------------------------------------------- Kader
@@ -530,11 +561,11 @@ function seiteTransfers(el) {
   ], ev, { sort: 0 });
   else $("#tt").innerHTML = '<div class="leer">Bewegungen werden ab dem zweiten Export erkannt.</div>';
   // FMs eigene Transferlisten (Ablösen) – generisch anzeigen
-  $("#fmtrans").innerHTML = M.filter(m => m.v).map(m => {
-    const r = generischeTabelle(m.v.transfers_rein, 12), a = generischeTabelle(m.v.transfers_raus, 12);
-    return (r || a) ? klapp(esc(m.v.name) + " – Transfers laut FM", "", (r ? "<div class='klein'>Zugänge</div>" + r : "") + (a ? "<div class='klein' style='margin-top:10px'>Abgänge</div>" + a : ""), "tr_" + m.v.name) : "";
-  }).join("");
-  klappMerken(el);
+  const mitListe = M.filter(m => m.v && (generischeTabelle(m.v.transfers_rein) || generischeTabelle(m.v.transfers_raus)));
+  $("#fmtrans").outerHTML = mitListe.length ? `<div style="margin-top:16px">${auswahlKarte("Transfers laut FM", "fmtrans", mitListe.map(m => ({ w: m.v.idx, t: m.v.name })), (box, w) => {
+    const v = VIDX[w]; const r = generischeTabelle(v.transfers_rein, 30), a = generischeTabelle(v.transfers_raus, 30);
+    box.innerHTML = (r ? "<div class='klein'>Zugänge</div>" + r : "") + (a ? "<div class='klein' style='margin-top:10px'>Abgänge</div>" + a : "");
+  })}</div>` : "";
 }
 function generischeTabelle(liste, max = 50) {
   if (!Array.isArray(liste) || !liste.length) return "";
@@ -590,22 +621,51 @@ function seiteRuhm(el) {
   const liste = (arr, fmt) => arr.map((x, i) => `<div class="erg"><span style="width:22px;font-weight:700">${i + 1}.</span><span class="t">${esc(x.s.name)} <span class="klein">${esc(x.s.verein)}</span></span><span>${fmt(x.w)}</span></div>`).join("") || '<div class="leer">Noch keine Daten.</div>';
   const rekord = (t, x) => x ? `<div class="erg"><span class="t klein">${t}</span><span>${esc(x.heim)} ${x.ht}:${x.at} ${esc(x.gast)}</span></div>` : "";
   el.innerHTML = `<div class="raster r3">
-      ${karte("Titelsammlung der Manager", M.slice().sort((a, b) => (b.titel_anzahl || 0) - (a.titel_anzahl || 0)).map(m => `<div class="erg"><span class="t"><span class="punkt" style="background:${m.farbe}"></span>${esc(m.name)}</span><span class="gross" style="font-size:18px">${ok(m.titel_anzahl) ? m.titel_anzahl : "–"}</span></div>`).join(""))}
+      ${karte("Titelsammlung der Manager", M.slice().sort((a, b) => (b.titel_anzahl || 0) - (a.titel_anzahl || 0)).slice(0, 8).map(m => `<div class="erg"><span class="t"><span class="punkt" style="background:${m.farbe}"></span>${esc(m.name)}</span><span class="gross" style="font-size:18px">${ok(m.titel_anzahl) ? m.titel_anzahl : "–"}</span></div>`).join(""))}
       ${karte("Torjäger der Manager-Teams (Saison)", liste(top(s => statWert(s, "Goals")), w => Math.round(w)))}
       ${karte("Wertvollste Spieler", liste(top(s => geld(s.wert)), w => euro(w)))}
       ${karte("Beste Vorlagengeber (Saison)", liste(top(s => statWert(s, "Assists")), w => Math.round(w)))}
       ${karte("Rekordspiele", [rekord("Höchster Sieg", hoechster && hoechster.d > 0 ? hoechster.s : null), rekord("Torreichstes Spiel", torreich), zuschauer && zuschauer.zuschauer > 0 ? `<div class="erg"><span class="t klein">Zuschauerrekord</span><span>${esc(zuschauer.heim)} – ${esc(zuschauer.gast)} · ${zuschauer.zuschauer.toLocaleString("de-DE")}</span></div>` : ""].join("") || '<div class="leer">Noch keine Spiele.</div>')}
-      ${karte("Karrierebilanz der Manager", M.map(m => { const g = num(m.karriere_GamesPlayed), w = num(m.karriere_GamesWon); return `<div class="erg"><span class="t">${esc(m.name)}</span><span class="klein">${ok(g) ? `${g} Spiele · ${w} Siege · ${num(m.karriere_LeagueWins) || 0} Meisterschaften · ${num(m.karriere_CupWins) || 0} Pokale` : (m.teams ? esc(m.teams) : "–")}</span></div>`; }).join(""))}
     </div>
-    <h2 style="margin-top:24px">Liga-Historien</h2>
-    ${LIGEN.map(l => {
-      const hist = generischeTabelle(l.historie, 40);
-      const aw = (l.awards || []).filter(a => a.name && (a.sieger || []).length).slice(0, 6).map(a => `<div style="margin-top:12px"><div class="klein">${esc(a.name)}</div><table><tbody>${a.sieger.slice(0, 8).map(w => `<tr><td>${esc(w.saison || "")}</td><td>${esc(w.person || "")}</td><td class="klein">${esc(w.team || "")}</td>${w.tore ? `<td class="z">${esc(w.tore)}</td>` : ""}</tr>`).join("")}</tbody></table></div>`).join("");
-      const h0 = (l.historie || []).find(r => r && r.FirstPlaced);
-      const info = h0 ? `Letzter Meister: <b style="color:var(--text)">${esc(nm(h0.FirstPlaced))}</b> (${esc(h0.Year || "")})` : "";
-      return hist || aw ? `<div style="margin-top:10px">${klapp(esc(l.name) + " – Historie", info, hist + (aw ? `<div class="raster r2">${aw}</div>` : ""), "ruhm_" + l.name)}</div>` : "";
-    }).join("")}`;
-  klappMerken(el);
+    <div class="raster r2" style="margin-top:16px">
+      <div class="karte"><h2>Karrierebilanz der Manager</h2><div class="leiste"><select id="mgrSel">${M.map(m => `<option value="${m.idx}">${esc(m.name)}${m.v ? " – " + esc(m.v.name) : ""}</option>`).join("")}</select></div><div id="mgrBox"></div></div>
+      <div class="karte"><h2>Liga-Historie</h2><div class="leiste"><select id="histSel">${LIGEN.filter(l => (l.historie || []).length || (l.awards || []).length).map(l => `<option value="${l.idx}">${esc(l.name)}</option>`).join("")}</select></div><div id="histBox"></div></div>
+    </div>`;
+  const mgrSel = $("#mgrSel"), histSel = $("#histSel");
+  const gM = sessionStorageGet("karriere"); if (gM && M.some(m => String(m.idx) === gM)) mgrSel.value = gM;
+  const gH = sessionStorageGet("historie"); if (gH && [...histSel.options].some(o => o.value === gH)) histSel.value = gH;
+  const zeigeMgr = () => {
+    sessionStorageSet("karriere", mgrSel.value);
+    const m = M.find(x => String(x.idx) === mgrSel.value); if (!m) return;
+    const zahl = (l, w) => `<div class="zahl"><div class="w">${esc(w)}</div><div class="l">${l}</div></div>`;
+    const z = k => { const x = m["karriere_" + k]; return x == null || x === "-" ? "–" : x; };
+    const zv = k => { const x = m["verein_" + k]; return x == null || x === "-" ? "–" : x; };
+    const jobs = Array.isArray(m.jobs) ? m.jobs : [];
+    $("#mgrBox").innerHTML = `
+      <div class="klein">${esc(m.nation || "")}${m.alter > 0 ? " · " + m.alter + " Jahre" : ""}${m.tage_im_amt ? " · im Amt seit " + esc(m.tage_im_amt) : ""}</div>
+      <div class="klein" style="margin-top:12px">Gesamte Karriere</div>
+      <div class="mgr"><div class="zahlen">${zahl("Spiele", z("GamesPlayed"))}${zahl("Siege", z("GamesWon"))}${zahl("Remis", z("GamesDrawn"))}${zahl("Niederl.", z("GamesLost"))}${zahl("Tore", z("GoalsFor") + ":" + z("GoalsAgainst"))}${zahl("Meister", z("LeagueWins"))}${zahl("Pokale", z("CupWins"))}${zahl("Aufstiege", z("NoPromotions"))}</div></div>
+      ${m.v ? `<div class="klein" style="margin-top:4px">Bei ${esc(m.v.name)}</div><div class="mgr"><div class="zahlen">${zahl("Spiele", zv("GamesPlayed"))}${zahl("Siege", zv("GamesWon"))}${zahl("Remis", zv("GamesDrawn"))}${zahl("Niederl.", zv("GamesLost"))}</div></div>` : ""}
+      ${jobs.length ? `<div class="klein" style="margin-top:8px">Stationen</div><table><thead><tr><th>Saison</th><th>Verein</th><th>Liga</th><th class="z">Platz</th><th class="z">Titel</th></tr></thead><tbody>${jobs.map(j => `<tr><td>${esc(j.ManagerHistoryYear || "")}</td><td>${esc(nm(j.ManagerHistoryTeam))}</td><td class="klein">${esc(nm(j.ManagerHistoryLeague))}</td><td class="z">${esc(j.ManagerHistoryPosition || "–")}</td><td class="z">${esc(j.ManagerHistoryTrophies || "0")}</td></tr>`).join("")}</tbody></table>` : ""}`;
+  };
+  const zeigeHist = () => {
+    sessionStorageSet("historie", histSel.value);
+    const l = LIGEN.find(x => String(x.idx) === histSel.value); if (!l) { $("#histBox").innerHTML = '<div class="leer">Keine Historie vorhanden.</div>'; return; }
+    const alle = histSel.dataset.alle === "1";
+    const n = (l.historie || []).length;
+    const hist = generischeTabelle(l.historie, alle ? 200 : 10) + (n > 10 ? `<button class="mehr" id="histMehr">${alle ? "weniger anzeigen" : "alle " + n + " Jahre anzeigen"}</button>` : "");
+    const aw = (l.awards || []).filter(a => a.name && (a.sieger || []).length);
+    $("#histBox").innerHTML = hist + (aw.length ? `<div class="leiste" style="margin-top:16px"><select id="awSel">${aw.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join("")}</select></div><div id="awBox"></div>` : "");
+    if (aw.length) {
+      const awSel = $("#awSel");
+      const zeigeAw = () => { const a = aw[+awSel.value]; $("#awBox").innerHTML = `<table><tbody>${a.sieger.slice(0, 10).map(w => `<tr><td>${esc(w.saison || "")}</td><td>${esc(w.person || "")}</td><td class="klein">${esc(w.team || "")}</td>${w.tore ? `<td class="z">${esc(w.tore)}</td>` : ""}</tr>`).join("")}</tbody></table>`; };
+      awSel.onchange = zeigeAw; zeigeAw();
+    }
+    const mb = $("#histMehr"); if (mb) mb.onclick = () => { histSel.dataset.alle = alle ? "0" : "1"; zeigeHist(); };
+  };
+  mgrSel.onchange = zeigeMgr; histSel.onchange = () => { histSel.dataset.alle = "0"; zeigeHist(); };
+  if (M.length) zeigeMgr(); zeigeHist();
+
 }
 
 start();
