@@ -255,7 +255,7 @@ main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
-<script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>' + ["vereine", "ligen", "spieler"].map(function (a) { return '<script src="bilder_' + a + '.js?v=' + Math.floor(v / 36e5) + '"><\/script>'; }).join("")); })();</script>
+<script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
 <script>
 "use strict";
 const D = window.FMDATEN || null;
@@ -389,6 +389,14 @@ function auswahlSortieren() {
   });
 }
 document.addEventListener("change", () => setTimeout(auswahlSortieren));
+function bilderLaden() {
+  const v = Math.floor(Date.now() / 36e5); let offen = 3;
+  ["vereine", "ligen", "spieler"].forEach(a => {
+    const sc = document.createElement("script"); sc.src = `bilder_${a}.js?v=${v}`; sc.async = true;
+    sc.onload = sc.onerror = () => { if (--offen === 0 && D) zeige(location.hash.slice(1)); };
+    document.head.appendChild(sc);
+  });
+}
 function start() {
   if (!D) { $("#inhalt").innerHTML = `<div class="keine-daten"><h2>Noch keine Daten</h2>Sobald der Host im Spiel einen Spieltag weiterspielt (oder F8 drückt), erscheinen hier die Daten des Spielstands.</div>`; return; }
   vorbereiten();
@@ -404,6 +412,7 @@ function start() {
   $("#nav").addEventListener("click", e => { const b = e.target.closest("button"); if (b) zeige(b.dataset.id); });
   window.addEventListener("hashchange", () => zeige(location.hash.slice(1)));
   zeige(location.hash.slice(1));
+  bilderLaden();
 }
 
 // ---------------------------------------------------------------- Bausteine
@@ -996,7 +1005,7 @@ function errungenschaften(box) {
 // ---------------------------------------------------------------- Bestenlisten der Spieler aller Manager-Teams
 function bestenKaesten() {
   const heute = D.tag || 0;
-  const sp = M.filter(m => m.v).flatMap(m => (m.v.spieler || []).filter(s => s.name && s.uid > 0).map(s => ({ ...s, verein: m.v.name, verein_uid: m.v.uid })));
+  const sp = M.filter(m => m.v).flatMap(m => { const weg = new Set((m.v.verliehen || []).map(x => x.uid)); return (m.v.spieler || []).filter(s => s.name && s.uid > 0 && !weg.has(s.uid)).map(s => ({ ...s, verein: m.v.name, verein_uid: m.v.uid })); });
   const doppelt = new Set(); const alle = sp.filter(s => !doppelt.has(s.uid) && doppelt.add(s.uid));
   const kaesten = [
     ["Spiele (Saison)", s => statWert(s, "Appearances"), w => Math.round(w)],
