@@ -549,7 +549,7 @@ function seiteUebersicht(el) {
     const g = zahlOk(m.verein_GamesPlayed), w = zahlOk(m.verein_GamesWon), d = zahlOk(m.verein_GamesDrawn), l = zahlOk(m.verein_GamesLost);
     const tf = zahlOk(m.verein_GoalsFor), tg = zahlOk(m.verein_GoalsAgainst);
     const pk = num(feld(z, "LeaguePoints")), sp = num(feld(z, "LeagueGamesPlayed"));
-    const form = SPIELE.filter(s => s.gespielt && v.name && (s.heim === v.name || s.gast === v.name)).slice(-5).map(s => ergebnisFuer(s, v.name));
+    const form = SPIELE.filter(s => s.gespielt && v.name && (s.heim === v.name || s.gast === v.name) && !(D.start_tag > 0 && s.t > 0 && s.t < D.start_tag)).slice(-5).map(s => ergebnisFuer(s, v.name));
     const formPkt = form.reduce((a, e) => a + (e === "S" ? 3 : e === "U" ? 1 : 0), 0);
     return { m, v, g, w, d, l, quote: g > 0 && isFinite(w) ? w / g * 100 : NaN, tf, tg, diff: isFinite(tf) && isFinite(tg) ? tf - tg : NaN,
       ppg: sp > 0 ? pk / sp : NaN, form, formPkt: form.length ? formPkt : NaN, titel: num(m.titel_anzahl), ruf: num(m.ruf) };
