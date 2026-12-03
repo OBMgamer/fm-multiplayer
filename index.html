@@ -716,10 +716,13 @@ const fz = x => isNaN(x) ? "–" : Math.round(x);
 /** "geliehen von X" / "verliehen an Y" – je nachdem, bei wem der Spieler unter Vertrag steht */
 function leihText(r, v) {
   if (r.leihe !== "True" && !r._verliehen) return "";
-  if (!r.vertrag_verein && !r._verliehen) return ' <span class="chip">Leihe</span>';
-  const eigen = r.vertrag_verein_uid > 0 ? r.vertrag_verein_uid === v.uid : (r.vertrag_verein ? r.vertrag_verein === v.name : !!r._verliehen);
-  if (eigen || r._verliehen) return ` <span class="chip">verliehen an ${esc(r.leih_verein || "?")}</span>`;
-  return ` <span class="chip ak">geliehen von ${esc(r.vertrag_verein || "?")}</span>`;
+  const verliehenIds = new Set((v.verliehen || []).map(x => x.uid));
+  if (!r.leihe_rein && !r.vertrag_verein && verliehenIds.has(r.uid)) return ` <span class="chip">verliehen${r.leih_verein ? " an " + esc(r.leih_verein) : ""}</span>`;
+  if (!r.leihe_rein && !r.vertrag_verein && Array.isArray(v.verliehen) && v.verliehen.length) return ' <span class="chip ak">geliehen</span>';
+  if (!r.vertrag_verein && !r.leih_verein && !r._verliehen && !r.leihe_rein) return ' <span class="chip">Leihe</span>';
+  const eigen = r.leihe_rein === "True" ? false : r.leihe_rein === "False" ? true : r.vertrag_verein_uid > 0 ? r.vertrag_verein_uid === v.uid : (r.vertrag_verein ? r.vertrag_verein === v.name : !!r._verliehen);
+  if (eigen || r._verliehen) return ` <span class="chip">verliehen${r.leih_verein ? " an " + esc(r.leih_verein) : ""}</span>`;
+  return ` <span class="chip ak">geliehen${r.vertrag_verein ? " von " + esc(r.vertrag_verein) : ""}</span>`;
 }
 
 // ---------------------------------------------------------------- Transfers
