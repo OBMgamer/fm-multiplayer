@@ -306,6 +306,16 @@ const waehle = (arr, s) => arr[hash(s) % arr.length];
 
 // ---------------------------------------------------------------- Datenaufbereitung
 let M = [], V = [], VIDX = {}, VUID = {}, LIGEN = [], SPIELE = [], MGRNAME = new Set();
+const TEAMUID = {};
+function teamUidsSammeln(o, tiefe = 0) {
+  if (!o || tiefe > 6) return;
+  if (Array.isArray(o)) { o.forEach(x => teamUidsSammeln(x, tiefe + 1)); return; }
+  if (typeof o !== "object") return;
+  if (o.ref && /team/i.test(o.ref) && o.uid > 0 && o.name) TEAMUID[o.name] = o.uid;
+  if (o.heim && o.heim_uid > 0) TEAMUID[o.heim] = o.heim_uid;
+  if (o.gast && o.gast_uid > 0) TEAMUID[o.gast] = o.gast_uid;
+  for (const k in o) if (o[k] && typeof o[k] === "object") teamUidsSammeln(o[k], tiefe + 1);
+}
 function vorbereiten() {
   V = (D.vereine || []);
   V.forEach(v => { VIDX[v.idx] = v; if (v.uid > 0) VUID[v.uid] = v; });
@@ -320,6 +330,7 @@ function vorbereiten() {
   const add = s => { if (!s || !s.heim || !s.gast) return; const k = (s.datum || s.tag || "") + "|" + s.heim + "|" + s.gast; map.set(k, { ...map.get(k), ...s }); };
   (D.spiele_archiv || []).forEach(add);
   M.forEach(m => (m.v && m.v.spiele || []).forEach(add));
+  teamUidsSammeln(D.ligen); teamUidsSammeln(D.spiele_archiv); V.forEach(v => { if (v.uid > 0) TEAMUID[v.name] = v.uid; });
   SPIELE = [...map.values()].map(s => ({ ...s, t: spielTag(s), gespielt: s.ht >= 0 && s.at >= 0 }));
   SPIELE.sort((a, b) => a.t - b.t);
 }
@@ -834,7 +845,13 @@ function generischeTabelle(liste, max = 50) {
   const recs = liste.filter(x => x && typeof x === "object" && !Array.isArray(x) && !("ref" in x));
   if (!recs.length) return `<div>${liste.slice(0, max).map(x => `<span class="chip">${esc(nm(x))}</span>`).join("")}</div>`;
   const keys = [...new Set(recs.flatMap(r => Object.keys(r)))].filter(k => recs.some(r => { const v = r[k]; return v != null && v !== "" && typeof v !== "object" || (v && v.name); })).slice(0, 8);
-  return `<div class="tabwrap"><table><thead><tr>${keys.map(k => `<th>${esc(schoen(k))}</th>`).join("")}</tr></thead><tbody>${recs.slice(0, max).map(r => `<tr>${keys.map(k => `<td>${esc(Array.isArray(r[k]) ? r[k].map(nm).join(", ") : nm(r[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  return `<div class="tabwrap"><table><thead><tr>${keys.map(k => `<th>${esc(schoen(k))}</th>`).join("")}</tr></thead><tbody>${recs.slice(0, max).map(r => `<tr>${keys.map(k => `<td>${Array.isArray(r[k]) ? r[k].map(x => refBild(x) + esc(nm(x))).join(", ") : refBild(r[k]) + esc(nm(r[k]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function refBild(x) {
+  if (!x || typeof x !== "object" || !x.ref) return "";
+  if (/team|club/i.test(x.ref)) return wappen(x.uid || TEAMUID[x.name]);
+  if (/person|player/i.test(x.ref)) return kopf(x.uid);
+  return "";
 }
 function schoen(k) {
   const L = { FirstPlaced: "Meister", SecondPlaced: "Zweiter", ThirdPlaced: "Dritter", JointFirstPlaced: "Mit-Meister", PlayoffWinner: "Playoff-Sieger", StageName: "Runde", Year: "Saison", Season: "Saison", Winner: "Sieger", Winners: "Sieger", RunnerUp: "Zweiter", RunnersUp: "Zweiter", Team: "Verein", Person: "Person", Fee: "Ablöse", Date: "Datum", Club: "Verein", From: "Von", To: "Nach", Player: "Spieler", Name: "Name", Manager: "Trainer", Champion: "Meister", Champions: "Meister", Third: "Dritter", Goals: "Tore" };
@@ -994,7 +1011,7 @@ function seiteRuhm(el) {
     $("#histBox").innerHTML = hist + (aw.length ? `<div class="leiste" style="margin-top:16px"><select id="awSel">${aw.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join("")}</select></div><div id="awBox"></div>` : "");
     if (aw.length) {
       const awSel = $("#awSel");
-      const zeigeAw = () => { const a = aw[+awSel.value]; $("#awBox").innerHTML = `<table><tbody>${a.sieger.slice(0, 10).map(w => `<tr><td>${esc(w.saison || "")}</td><td>${esc(w.person || "")}</td><td class="klein">${esc(w.team || "")}</td>${w.tore ? `<td class="z">${esc(w.tore)}</td>` : ""}</tr>`).join("")}</tbody></table>`; };
+      const zeigeAw = () => { const a = aw[+awSel.value]; $("#awBox").innerHTML = `<table><tbody>${a.sieger.slice(0, 10).map(w => `<tr><td>${esc(w.saison || "")}</td><td>${w.person ? kopf(w.person_uid) : ""}${esc(w.person || "")}</td><td class="klein">${w.team ? wappen(w.team_uid || TEAMUID[w.team]) : ""}${esc(w.team || "")}</td>${w.tore ? `<td class="z">${esc(w.tore)}</td>` : ""}</tr>`).join("")}</tbody></table>`; };
       awSel.onchange = zeigeAw; zeigeAw();
     }
     const mb = $("#histMehr"); if (mb) mb.onclick = () => { histSel.dataset.alle = alle ? "0" : "1"; zeigeHist(); };
