@@ -265,6 +265,76 @@ main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
 .farbband{max-width:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:820px){.stand .tagesdatum{font-size:21px}.kopf h1{font-size:25px}}
+/* ---- Verlinkung + Spielerprofil ---- */
+.lnk,[data-ziel]{cursor:pointer}
+.lnk:hover{color:var(--gold2)}
+img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
+.pk{display:flex;flex-direction:column;gap:16px}
+.pk-leiste{display:flex;align-items:center;justify-content:space-between}
+.pk-zurueck{color:var(--mute);text-decoration:none;font-family:var(--schmal);font-size:15px}
+.pk-zurueck:hover{color:var(--gold2)}
+.pk-blaettern{display:inline-flex;align-items:center;border:1px solid var(--linie);border-radius:6px;overflow:hidden}
+.pk-blaettern a{color:var(--mute);text-decoration:none;padding:5px 12px;font-size:18px}
+.pk-blaettern a:hover{background:var(--panel2);color:var(--gold2)}
+.pk-blaettern span{padding:0 10px;font-family:var(--schmal);font-weight:700}
+.pk-blaettern small{color:var(--mute);font-weight:400}
+.pk-kopf{display:grid;grid-template-columns:auto 1fr auto auto;gap:28px;align-items:end;padding:22px 26px;border:1px solid var(--linie);border-radius:var(--radius);
+  background:radial-gradient(120% 140% at 0% 0%,rgba(139,79,224,.28),transparent 55%),linear-gradient(180deg,var(--panel),var(--bg));position:relative;overflow:hidden}
+.pk-kopf::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent 70%)}
+.pk-bild{position:relative;width:190px;height:190px}
+.pk-gesicht{width:190px;height:190px;object-fit:cover;border-radius:10px;background:var(--panel2);box-shadow:0 0 0 1px rgba(214,172,82,.45),0 14px 40px rgba(0,0,0,.45)}
+.pk-wappen{position:absolute;right:-22px;bottom:-14px;width:84px;height:84px;object-fit:contain;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.pk-name{min-width:0;padding-left:14px}
+.pk-ueber{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-family:var(--schmal);font-size:14px;color:var(--mute);margin-bottom:6px}
+.pk-pos{color:var(--gold2);font-weight:700;letter-spacing:.5px}
+.pk-name h1{margin:0;font-family:var(--roemisch);font-weight:400;font-size:clamp(30px,4vw,52px);line-height:1.02;color:var(--text);letter-spacing:.5px}
+.pk-name h1 strong{font-weight:700;color:var(--gold2)}
+.pk-meta{margin-top:10px;color:var(--mute);font-size:15px}
+.pk-meta i{font-style:normal;margin:0 8px;opacity:.5}
+.pk-feld{width:190px;height:133px}
+.pk-feld .rasen{fill:rgba(139,79,224,.10)}
+.pk-feld rect,.pk-feld line,.pk-feld circle{fill:none;stroke:rgba(214,172,82,.35);stroke-width:.8}
+.pk-feld .rasen{stroke:rgba(214,172,82,.5)}
+.pk-feld circle.leer{stroke:rgba(255,255,255,.18)}
+.pk-feld circle.neben{fill:rgba(214,172,82,.35);stroke:var(--gold)}
+.pk-feld circle.haupt{fill:var(--gold);stroke:var(--gold2);stroke-width:1.2}
+.pk-zahlen{display:grid;grid-template-columns:repeat(4,auto);gap:0}
+.pk-zahlen>div{padding:0 20px;border-left:1px solid var(--linie);display:flex;flex-direction:column;gap:2px}
+.pk-zahlen label,.pk-entw label,.pk-steck label{font-size:12.5px;color:var(--mute)}
+.pk-zahlen b{font-family:var(--schmal);font-size:24px;font-weight:700;white-space:nowrap}
+.pk-zahlen small{font-size:12px;color:var(--mute)}
+.plus{color:var(--gut)!important}.minus{color:var(--schlecht)!important}
+.pk-unten{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.pk-rechts{display:flex;flex-direction:column;gap:16px}
+.pk-dach{font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
+.pk-titel{display:flex;justify-content:space-between;margin-bottom:12px}
+.pk-titel h2{margin:2px 0 4px;font-size:22px}
+.pk-spalten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.pk-spalte h3{margin:0 0 6px;font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--linie)}
+.pk-attr{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--linie);font-size:15px}
+.pk-attr span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pk-attr em{font-style:normal;font-size:12px;font-weight:700}
+.pk-attr b,.pk-legende b{min-width:30px;text-align:center;font-family:var(--schmal);font-size:16px;font-weight:700;border-radius:3px;padding:1px 5px}
+.a1{background:rgba(255,255,255,.06);color:var(--mute)}
+.a2{background:rgba(139,79,224,.28);color:var(--text)}
+.a3{background:rgba(214,172,82,.32);color:var(--gold2)}
+.a4{background:var(--gold);color:#1a0f26}
+.pk-legende{display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--mute);font-size:13px}
+.pk-legende b{font-size:13px}
+.pk-entw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:8px}
+.pk-entw>div{display:flex;flex-direction:column}
+.pk-entw b{font-family:var(--schmal);font-size:22px;font-weight:700}
+.pk-steck{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px}
+.pk-steck>div{display:flex;flex-direction:column;gap:3px;padding-bottom:8px;border-bottom:1px solid var(--linie)}
+.pk-steck b{font-weight:600}
+.pk-steck small{color:var(--mute);font-size:12px}
+.fuss{display:flex;gap:3px;height:9px;align-items:center;align-self:flex-start;margin:4px 0 2px}
+.fuss i{display:block;width:18px;height:5px;border-radius:2px;background:rgba(255,255,255,.12)}
+.fuss i.an{background:var(--gold)}
+.pk-chronik{padding:6px 0;border-bottom:1px solid var(--linie);font-size:14px}
+.pk-chronik>span:first-child{color:var(--gold);font-family:var(--schmal);margin-right:10px}
+@media (max-width:1100px){.pk-kopf{grid-template-columns:auto 1fr}.pk-feld,.pk-zahlen{grid-column:1/-1}.pk-unten{grid-template-columns:1fr}.pk-zahlen{grid-template-columns:repeat(2,auto);gap:12px 0}}
+@media (max-width:700px){.pk-spalten{grid-template-columns:1fr}.pk-bild,.pk-gesicht{width:120px;height:120px}.pk-wappen{width:56px;height:56px}}
 </style>
 </head>
 <body>
@@ -315,11 +385,11 @@ function euro(v, kurz = true) {
 const geldText = x => x == null || x === "" ? "–" : (/^-?\d+(\.\d+)?$/.test(String(x).trim()) ? euro(+x) : String(x));
 // Wappen und Spielerköpfe (Dateien bilder/vereine/<UID>.png und bilder/spieler/<UID>.png; fehlt eine, verschwindet das Bild)
 const BILD = (art, uid) => uid > 0 && window.FMBILDER && window.FMBILDER[art] ? window.FMBILDER[art][uid] : null;
-const wappen = (uid, gross = false) => { const b = BILD("vereine", uid); return b ? `<img class="wappen${gross ? " gross" : ""}" src="${b}" alt="">` : ""; };
+const wappen = (uid, gross = false) => { const b = BILD("vereine", uid); return b ? `<img class="wappen${gross ? " gross" : ""}" src="${b}" alt=""${kaderVerein(uid) ? ` data-ziel="kader/${uid}"` : ""}>` : ""; };
 // Ersatz ohne Foto: dunkle Kopf-Silhouette wie in FM
 const SILHOUETTE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a1840"/><circle cx="32" cy="25" r="12" fill="#0b0710"/><path d="M8 64c1-14 11-22 24-22s23 8 24 22z" fill="#0b0710"/></svg>');
-const kopf = uid => { const b = BILD("spieler", uid); return `<img class="kopfbild" src="${b || SILHOUETTE}" alt="">`; };
-const ligaLogo = uid => { const b = BILD("ligen", uid); return b ? `<img class="wappen" src="${b}" alt="">` : ""; };
+const kopf = uid => { const b = BILD("spieler", uid); return `<img class="kopfbild" src="${b || SILHOUETTE}" alt=""${uid > 0 && spielerIndex()[uid] ? ` data-ziel="spieler/${uid}"` : ""}>`; };
+const ligaLogo = uid => { const b = BILD("ligen", uid); const l = uid > 0 && LIGEN.find(x => x.uid === uid && Array.isArray(x.tabelle)); return b ? `<img class="wappen" src="${b}" alt=""${l ? ` data-ziel="tabellen/${l.idx}"` : ""}>` : ""; };
 const ligaUid = v => { const l = LIGEN.find(x => x.idx === v.liga_idx) || LIGEN.find(x => x.name === v.liga); return l ? l.uid : 0; };
 function farbe(s, ersatz) {
   if (!s) return ersatz;
@@ -390,13 +460,23 @@ const SEITEN = [
   ["uebersicht", "Übersicht", seiteUebersicht], ["tabellen", "Saison", seiteTabellen], ["zeitung", "Zeitung", seiteZeitung], ["duelle", "Duelle", seiteDuelle],
   ["kader", "Kader", seiteKader], ["transfers", "Transfers & Finanzen", seiteTransfers], ["ruhm", "Ruhmeshalle", seiteRuhm],
 ];
-function zeige(id) {
+function zeige(hash) {
+  let [id, arg] = String(hash || "").split("/"); arg = arg ? decodeURIComponent(arg) : "";
   if (id === "finanzen") id = "transfers";
+  // Sprungziele: Liga -> Saison, Verein -> Kader, Spieler -> Profil
+  if (id === "kader" && arg && VUID[arg]) sessionStorageSet("verein", VUID[arg].idx);
+  if (id === "tabellen" && arg) sessionStorageSet("liga", arg);
+  const el = $("#inhalt"); el.innerHTML = "";
+  if (id === "spieler") {
+    document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === "kader"));
+    el.classList.remove("breit");
+    try { seiteSpieler(el, +arg); verlinken(el); } catch (e) { el.innerHTML = `<div class="karte leer">Das Spielerprofil konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+    return;
+  }
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
-  const el = $("#inhalt"); el.innerHTML = "";
   el.classList.toggle("breit", s[0] === "uebersicht");
-  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); verlinken(el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
 /** alle Auswahllisten alphabetisch; "Alle …"-Einträge bleiben oben, die Zeitungsausgaben bleiben chronologisch */
@@ -424,7 +504,7 @@ function start() {
   vorbereiten();
   document.title = "Veni Vidi Vici";
   $("#titel").textContent = "VENI VIDI VICI";
-  $("#untertitel").textContent = `${M.length} Manager · ${[...new Set(M.map(m => m.v && m.v.liga).filter(Boolean))].join(" · ")}`;
+  $("#untertitel").innerHTML = `${M.length} Manager · ` + [...new Set(M.map(m => m.v && m.v.liga).filter(Boolean))].map(n => { const l = LIGEN.find(x => x.name === n && Array.isArray(x.tabelle)); return l ? `<span class="lnk" data-ziel="tabellen/${l.idx}">${esc(n)}</span>` : esc(n); }).join(" · ");
   const ex = D.exportiert ? new Date(D.exportiert) : null;
   const dm = String(D.datum || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
   const langDatum = dm ? new Date(Date.UTC(+dm[3], dm[2] - 1, +dm[1])).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) : (D.datum || "");
@@ -435,6 +515,177 @@ function start() {
   window.addEventListener("hashchange", () => zeige(location.hash.slice(1)));
   zeige(location.hash.slice(1));
   bilderLaden();
+}
+
+// ---------------------------------------------------------------- Verlinkung (Liga -> Saison, Verein -> Kader, Spieler -> Profil)
+let SPX = null;   // Spieler-UID -> { s, v }
+function spielerIndex() {
+  if (SPX) return SPX; SPX = {};
+  M.filter(m => m.v).forEach(m => ["spieler", "verliehen"].forEach(f => (Array.isArray(m.v[f]) ? m.v[f] : []).forEach(s => { if (s && s.uid > 0 && s.name && !SPX[s.uid]) SPX[s.uid] = { s, v: m.v, verliehen: f === "verliehen" }; })));
+  return SPX;
+}
+const kaderVerein = uid => uid > 0 && M.some(m => m.v && m.v.uid === +uid);
+/** macht Wappen/Köpfe/Liga-Logos (samt dem Namen daneben) anklickbar */
+function verlinken(el) {
+  el.querySelectorAll("img[data-ziel]").forEach(img => {
+    let t = img.parentElement;
+    if (!t || t === el || t.querySelectorAll("img").length > 1 || t.textContent.length > 90 || t.closest("select,button,nav,th") || t.classList.contains("karte")) t = img;
+    if (t.dataset.ziel && t !== img) return;
+    t.classList.add("lnk"); t.dataset.ziel = img.dataset.ziel;
+  });
+}
+document.addEventListener("click", e => {
+  const z = e.target.closest("[data-ziel]");
+  if (!z || e.target.closest("select,button:not([data-ziel]),th,summary")) return;
+  e.preventDefault(); location.hash = z.dataset.ziel; window.scrollTo({ top: 0 });
+});
+
+// ---------------------------------------------------------------- Spielerprofil
+const ATTR_NAMEN = {
+  Corners: "Ecken", Crossing: "Flanken", Dribbling: "Dribbling", Finishing: "Abschluss", FirstTouch: "Ballannahme", FreeKicks: "Freistöße", Heading: "Kopfball", LongShots: "Distanzschüsse",
+  LongThrows: "Weite Einwürfe", Marking: "Manndeckung", Passing: "Passen", PenaltyTaking: "Elfmeter", Tackling: "Zweikampf", Technique: "Technik",
+  AerialReach: "Lufthoheit", CommandOfArea: "Strafraum", Communication: "Kommunikation", Eccentricity: "Exzentrik", Handling: "Fangsicherheit", Kicking: "Abschläge", OneOnOnes: "Eins gegen Eins",
+  Reflexes: "Reflexe", RushingOut: "Herauslaufen", TendencyToPunch: "Fausten", Throwing: "Abwürfe",
+  Aggression: "Aggressivität", Anticipation: "Antizipation", Bravery: "Mut", Composure: "Nervenstärke", Concentration: "Konzentration", Decisions: "Entscheidungen", Determination: "Zielstrebigkeit",
+  Flair: "Flair", Leadership: "Führung", Movement: "Ohne Ball", Positioning: "Stellungsspiel", Teamwork: "Teamwork", Vision: "Übersicht", WorkRate: "Einsatzfreude",
+  Acceleration: "Antritt", Agility: "Beweglichkeit", Balance: "Balance", JumpingReach: "Sprunghöhe", NaturalFitness: "Grundfitness", Pace: "Schnelligkeit", Stamina: "Ausdauer", Strength: "Kraft",
+};
+const ATTR_GRUPPEN = {
+  technik: ["Corners", "Crossing", "Dribbling", "Finishing", "FirstTouch", "FreeKicks", "Heading", "LongShots", "LongThrows", "Marking", "Passing", "PenaltyTaking", "Tackling", "Technique"],
+  torwart: ["AerialReach", "CommandOfArea", "Communication", "Eccentricity", "FirstTouch", "Handling", "Kicking", "OneOnOnes", "Passing", "Reflexes", "RushingOut", "TendencyToPunch", "Throwing"],
+  mental: ["Aggression", "Anticipation", "Bravery", "Composure", "Concentration", "Decisions", "Determination", "Flair", "Leadership", "Movement", "Positioning", "Teamwork", "Vision", "WorkRate"],
+  physisch: ["Acceleration", "Agility", "Balance", "JumpingReach", "NaturalFitness", "Pace", "Stamina", "Strength"],
+};
+const attrZahl = w => { if (w == null || w === "") return NaN; const m = String(w).match(/(\d+)(?:\s*-\s*(\d+))?/); return m ? (m[2] ? (+m[1] + +m[2]) / 2 : +m[1]) : NaN; };
+const attrStufe = x => isNaN(x) ? "" : x >= 16 ? "a4" : x >= 11 ? "a3" : x >= 6 ? "a2" : "a1";
+const istTorwart = s => /^(TW|GK)\b/i.test(s.pos || "");
+
+/** Positionen aus FMs Text ("M/OM (RL), ST (Z)") -> Punkte auf dem Feld */
+function positionsPunkte(text, haupt) {
+  const X = { TW: 7, GK: 7, V: 29, D: 29, IV: 29, AV: 29, FV: 45, WB: 45, DM: 45, M: 64, ZM: 64, OM: 85, AM: 85, ST: 107, S: 107 };
+  const Y = { L: 14, Z: 42, C: 42, R: 70 };
+  const pkt = new Map();
+  String(text || "").split(/,\s*/).forEach(teil => {
+    const m = teil.trim().match(/^([A-Za-zÄÖÜ\/]+)\s*(?:\(([A-Za-z]+)\))?/); if (!m) return;
+    const seiten = (m[2] || "Z").toUpperCase().split("").filter(c => Y[c] != null);
+    m[1].toUpperCase().split("/").forEach(c => {
+      if (X[c] == null) return;
+      const s2 = c === "TW" || c === "GK" || c === "DM" ? ["Z"] : c === "FV" || c === "WB" ? seiten.filter(x => x !== "Z" && x !== "C") : seiten;
+      (s2.length ? s2 : ["Z"]).forEach(sd => pkt.set(c + sd, { x: X[c], y: Y[sd] }));
+    });
+  });
+  const hp = String(haupt || "").toUpperCase();
+  const hx = { TW: 7, GK: 7, IV: 29, AV: 29, DM: 45, ZM: 64, M: 64, OM: 85, ST: 107, MS: 107, FL: 85, MA: 64 }[hp.replace(/\s.*$/, "")];
+  return [...pkt.values()].map(p => ({ ...p, haupt: hx != null && p.x === hx }));
+}
+function feldSvg(s) {
+  const pkt = positionsPunkte(s.positionen || s.pos, s.pos);
+  const kreise = [];
+  [[7, [42]], [29, [14, 42, 70]], [45, [14, 42, 70]], [64, [14, 42, 70]], [85, [14, 42, 70]], [107, [42]]].forEach(([x, ys]) => ys.forEach(y => kreise.push({ x, y })));
+  return `<svg class="pk-feld" viewBox="0 0 120 84" aria-label="Positionen">
+    <rect x="1" y="1" width="118" height="82" rx="2" class="rasen"/><line x1="60" y1="1" x2="60" y2="83"/><circle cx="60" cy="42" r="9"/>
+    <rect x="1" y="22" width="15" height="40"/><rect x="104" y="22" width="15" height="40"/>
+    ${kreise.map(k => `<circle class="leer" cx="${k.x}" cy="${k.y}" r="4"/>`).join("")}
+    ${pkt.map(p => `<circle class="${p.haupt ? "haupt" : "neben"}" cx="${p.x}" cy="${p.y}" r="5.5"/>`).join("")}
+  </svg>`;
+}
+function fussBalken(t) {
+  const s = String(t || "").toLowerCase();
+  const n = /sehr stark/.test(s) ? 5 : /ziemlich stark|recht stark|stark/.test(s) ? 4 : /ordentlich|mittel|recht gut|vernünftig|gut/.test(s) ? 3 : /sehr schwach/.test(s) ? 1 : /schwach/.test(s) ? 2 : 0;
+  return `<span class="fuss">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "an" : ""}"></i>`).join("")}</span>`;
+}
+
+function seiteSpieler(el, uid) {
+  const e = spielerIndex()[uid];
+  if (!e) { el.innerHTML = `<div class="karte leer">Diesen Spieler gibt es in keinem Manager-Kader. <a href="#kader" data-ziel="kader">Zum Kader</a></div>`; return; }
+  const { s, v } = e;
+  const start = s.attr_start && typeof s.attr_start === "object" ? s.attr_start : null;
+  const a = s.attr && typeof s.attr === "object" ? s.attr : {}, a0 = start && start.attr ? start.attr : {};
+  const tw = istTorwart(s);
+  // Blättern im Kader (wie in der Kaderliste: nach Marktwert)
+  const ids = new Set(); const kader = [...(v.spieler || []), ...(v.verliehen || [])].filter(x => x && x.uid > 0 && x.name && !ids.has(x.uid) && ids.add(x.uid)).sort((x, y) => (geld(y.wert) || 0) - (geld(x.wert) || 0));
+  const pos = kader.findIndex(x => x.uid === s.uid);
+  const vor = kader[(pos - 1 + kader.length) % kader.length], nach = kader[(pos + 1) % kader.length];
+  const teile = String(s.name).trim().split(/\s+/), nachname = teile.pop(), vorname = teile.join(" ");
+  const st = s.stats || {};
+  const sw = (...k) => { for (const x of k) if (st[x] != null && !isNaN(+st[x])) return +st[x]; return NaN; };
+  const w = geld(s.wert), w0 = start ? geld(start.wert) : NaN, dW = isFinite(w) && isFinite(w0) ? w - w0 : NaN;
+  const delta = n => { const x = attrZahl(a[n]), y = attrZahl(a0[n]); return isNaN(x) || isNaN(y) ? 0 : Math.round(x - y); };
+  const summe = g => ATTR_GRUPPEN[g].reduce((acc, n) => acc + delta(n), 0);
+  const pm = x => x > 0 ? "+" + x : x < 0 ? "−" + Math.abs(x) : "±0";
+  const spalte = (titel, g) => {
+    const namen = ATTR_GRUPPEN[g].slice().sort((x, y) => ATTR_NAMEN[x].localeCompare(ATTR_NAMEN[y], "de"));
+    return `<div class="pk-spalte"><h3>${titel}</h3>${namen.map(n => {
+      const val = a[n], x = attrZahl(val), d = delta(n);
+      return `<div class="pk-attr"><span>${ATTR_NAMEN[n]}</span>${d ? `<em class="${d > 0 ? "plus" : "minus"}">${pm(d)}</em>` : ""}<b class="${attrStufe(x)}">${val != null ? esc(String(val).replace("-", "–")) : "–"}</b></div>`;
+    }).join("")}</div>`;
+  };
+  const hatAttr = Object.keys(a).length > 5;
+  const chronik = (H.ereignisse || []).filter(x => x.spieler_uid === s.uid || x.spieler === s.name).sort((x, y) => (y.tag || 0) - (x.tag || 0));
+  const lText = leihText(e.verliehen ? { ...s, _verliehen: true } : s, v);
+  el.innerHTML = `
+  <div class="pk">
+    <div class="pk-leiste">
+      <a class="pk-zurueck" href="#kader/${v.uid}" data-ziel="kader/${v.uid}">‹ Kader ${esc(v.name)}</a>
+      ${kader.length > 1 ? `<span class="pk-blaettern"><a href="#spieler/${vor.uid}" data-ziel="spieler/${vor.uid}" title="${esc(vor.name)}">‹</a><span>${pos + 1}<small>/${kader.length}</small></span><a href="#spieler/${nach.uid}" data-ziel="spieler/${nach.uid}" title="${esc(nach.name)}">›</a></span>` : ""}
+    </div>
+    <section class="pk-kopf">
+      <div class="pk-bild"><img class="pk-gesicht" src="${BILD("spieler", s.uid) || SILHOUETTE}" alt="">${BILD("vereine", v.uid) ? `<img class="pk-wappen" src="${BILD("vereine", v.uid)}" alt="" data-ziel="kader/${v.uid}">` : ""}</div>
+      <div class="pk-name">
+        <div class="pk-ueber"><span class="pk-pos">${esc(s.positionen || s.pos || "")}</span><span class="lnk" data-ziel="kader/${v.uid}">${esc(v.name)}</span>${lText}</div>
+        <h1>${vorname ? `<span>${esc(vorname)}</span> ` : ""}<strong>${esc(nachname)}</strong></h1>
+        <div class="pk-meta">${[s.alter > 0 ? s.alter + " Jahre" : "", s.geburt ? "geb. " + esc(s.geburt) : "", esc(s.nation || ""), esc(s.groesse || "")].filter(Boolean).join('<i>·</i>')}</div>
+      </div>
+      ${feldSvg(s)}
+      <div class="pk-zahlen">
+        <div><label>Marktwert</label><b>${esc(geldText(s.wert))}</b>${isFinite(dW) && dW !== 0 ? `<small class="${dW > 0 ? "plus" : "minus"}">${dW > 0 ? "+" : "−"}${euro(Math.abs(dW), true)} seit Saisonstart</small>` : `<small>seit Saisonstart unverändert</small>`}</div>
+        <div><label>Vertrag bis</label><b>${esc(s.vertrag_bis || "–")}</b></div>
+        <div><label>Jahresgehalt</label><b>${esc(String(geldText(s.gehalt)).replace("/J.", ""))}</b></div>
+        <div><label>Im Verein seit</label><b>${esc(s.seit || "–")}</b></div>
+      </div>
+    </section>
+    <div class="pk-unten">
+      <section class="karte pk-attribute">
+        <div class="pk-titel"><div><div class="pk-dach">Stand ${esc(D.datum || "")}</div><h2>Attribute</h2>
+          <div class="klein">Veränderung seit Saisonbeginn ${esc(D.saison || "")} <b>${pm(summe(tw ? "torwart" : "technik") + summe("mental") + summe("physisch"))}</b></div></div></div>
+        ${hatAttr ? `<div class="pk-spalten">${spalte(tw ? "Torwart" : "Technik", tw ? "torwart" : "technik")}${spalte("Mental", "mental")}${spalte("Physisch", "physisch")}</div>
+          <div class="pk-legende">Werte 1–20 <b class="a1">1–5</b><b class="a2">6–10</b><b class="a3">11–15</b><b class="a4">16–20</b>${Object.values(a).some(x => String(x).includes("-")) ? '<span class="klein">· Spannen = noch nicht voll gescoutet</span>' : ""}</div>`
+        : `<div class="leer">Die Attribute kommen mit dem nächsten Export der Mod.</div>`}
+      </section>
+      <div class="pk-rechts">
+        <section class="karte">
+          <div class="pk-dach">Attributpunkte seit Saisonstart</div><h2>Entwicklung</h2>
+          <div class="pk-entw">${[[tw ? "Torwart" : "Technik", tw ? "torwart" : "technik"], ["Mental", "mental"], ["Physisch", "physisch"]].map(([t, g]) => { const x = summe(g); return `<div><label>${t}</label><b class="${x > 0 ? "plus" : x < 0 ? "minus" : ""}">${pm(x)}</b></div>`; }).join("")}
+            <div><label>Marktwert</label><b class="${dW > 0 ? "plus" : dW < 0 ? "minus" : ""}">${isFinite(dW) ? (dW > 0 ? "+" : dW < 0 ? "−" : "±") + euro(Math.abs(dW), true) : "–"}</b></div></div>
+          ${start ? `<div class="klein" style="margin-top:8px">Vergleich mit dem Stand vom ${esc(start.datum || "Saisonbeginn")}</div>` : ""}
+        </section>
+        <section class="karte">
+          <div class="pk-dach">Saison ${esc(D.saison || "")}</div><h2>Leistung</h2>
+          <div class="pk-entw">
+            <div><label>Spiele</label><b>${fz(sw("Appearances", "Apps"))}</b></div><div><label>Tore</label><b>${fz(sw("Goals"))}</b></div>
+            <div><label>Vorlagen</label><b>${fz(sw("Assists"))}</b></div><div><label>Note</label><b>${isNaN(sw("AverageRating", "Rating")) || !sw("AverageRating", "Rating") ? "–" : sw("AverageRating", "Rating").toFixed(2)}</b></div>
+          </div>
+          <div class="pk-dach" style="margin-top:14px">Für ${esc(v.name)} seit Savebeginn</div>
+          <div class="pk-entw"><div><label>Spiele</label><b>${s.seit_spiele ?? 0}</b></div><div><label>Tore</label><b>${s.seit_tore ?? 0}</b></div><div><label>Vorlagen</label><b>${s.seit_vorlagen ?? 0}</b></div><div><label>Note</label><b>${s.seit_note > 0 ? (+s.seit_note).toFixed(2) : "–"}</b></div></div>
+        </section>
+        <section class="karte">
+          <h2>Steckbrief</h2>
+          <div class="pk-steck">
+            <div><label>Persönlichkeit</label><b>${esc(s.persoenlichkeit || "–")}</b></div>
+            <div><label>Karriere</label><b>${s.karriere_spiele ?? "–"} Spiele · ${s.karriere_tore ?? "–"} Tore</b></div>
+            <div><label>Linker Fuß</label>${fussBalken(s.fuss_links)}<small>${esc(s.fuss_links || "")}</small></div>
+            <div><label>Rechter Fuß</label>${fussBalken(s.fuss_rechts)}<small>${esc(s.fuss_rechts || "")}</small></div>
+            <div><label>Titel (Karriere)</label><b>${s.titel ?? "–"}</b></div>
+            <div><label>Ablösen (Karriere)</label><b>${esc(geldText(s.abloese_karriere))}</b></div>
+          </div>
+        </section>
+        <section class="karte">
+          <div class="pk-dach">Aus den Exporten</div><h2>Chronik</h2>
+          ${chronik.length ? chronik.slice(0, 12).map(x => `<div class="pk-chronik"><span>${esc(x.datum || "")}</span>${x.typ === "zugang" ? "Neu bei " : "Abgang bei "}${esc(x.verein || "")}${x.wert ? ` <span class="klein">· Marktwert ${esc(geldText(x.wert))}</span>` : ""}</div>`).join("") : '<div class="klein">Seit Savebeginn noch keine Einträge.</div>'}
+        </section>
+      </div>
+    </div>
+  </div>`;
 }
 
 // ---------------------------------------------------------------- Bausteine
