@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FM27 Multiplayer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#141118; --bg2:#1b1722; --panel:#221d2b; --panel2:#2a2435; --linie:rgba(255,255,255,.07);
@@ -179,6 +179,60 @@ select:hover{border-color:rgba(143,92,255,.5)}
 .mgr .zahl .w{font-size:19px}
 .mgr .zahl .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
 .mgr .verein{font-size:13.5px;margin-bottom:2px}
+/* ================= Variante: Kicker-Heft (Sportmagazin auf Papier) ================= */
+:root{
+  --bg:#f5f4f0; --bg2:#ecebe6; --panel:#ffffff; --panel2:#efeee9; --linie:#dcdad3;
+  --text:#151515; --mute:#66645e; --akzent:#d3121b; --akzent2:#a30d14; --gut:#1f8a4c; --mittel:#c79100; --schlecht:#d3121b;
+  --radius:0px; --schmal:"Oswald","Barlow Semi Condensed",sans-serif;
+}
+body{background:var(--bg);color:var(--text)}
+a{color:var(--text)}
+a:hover{color:var(--akzent)}
+header{background:var(--akzent);border-bottom:0;padding:22px 28px 0;color:#fff}
+.kopf h1{font-family:var(--schmal);font-weight:700;font-size:40px;text-transform:uppercase;letter-spacing:.5px;line-height:1;color:#fff}
+.kopf .unter{color:rgba(255,255,255,.85)}
+.stand .tagesdatum{font-family:var(--schmal);color:#fff;font-size:28px}
+.stand .klein2,.stand{color:rgba(255,255,255,.85)}
+.farbband{height:6px;margin-top:16px;border-radius:0;gap:0;outline:2px solid #fff}
+nav{background:#151515;margin:16px -28px 0;padding:0 28px;max-width:none}
+nav button{color:#cfcfcf;font-family:var(--schmal);font-weight:500;text-transform:uppercase;letter-spacing:.6px;font-size:15px;border-bottom:4px solid transparent;padding:13px 14px 10px}
+nav button:hover{color:#fff}
+nav button.an{color:#fff;border-bottom-color:var(--akzent);background:#2a2a2a}
+h2{font-family:var(--schmal);font-weight:600;font-size:19px;text-transform:uppercase;letter-spacing:.3px;color:var(--text);border-bottom:3px solid var(--text);padding-bottom:5px;margin-bottom:12px}
+.ddkopf{border-bottom:3px solid var(--text);padding-bottom:6px}
+.ddkopf h2{border-bottom:0;padding-bottom:0}
+.karte{background:var(--panel);border:0;border-top:5px solid var(--akzent);border-radius:0;box-shadow:0 1px 0 var(--linie)}
+.karte.zu>h2,.karte.zu>.ddkopf{border-bottom:0;padding-bottom:0}
+.zahl{background:var(--panel2);border-radius:0;border-left:3px solid var(--text)}
+.zahl .w,.trkopf .zahl .w,.mgr .zahl .w{font-family:var(--schmal);font-weight:700;color:var(--text)}
+.zahl .l{color:var(--mute)}
+.mgr{border-top-color:var(--text)}
+.mgr .name{font-family:var(--schmal);text-transform:uppercase;font-size:23px;letter-spacing:.3px}
+.mgr .band{width:6px}
+.form span{border-radius:0;color:#fff;font-family:var(--schmal)}
+.S{background:var(--gut)}.U{background:#8a8a8a}.N{background:var(--schlecht)}
+th{font-family:var(--schmal);font-weight:600;text-transform:uppercase;font-size:13px;color:var(--text);border-bottom:2px solid var(--text)}
+td{border-bottom:1px solid var(--linie);color:var(--text)}
+tr:nth-child(even) td{background:#f7f6f2}
+tbody tr:hover td{background:#fdeceb}
+tr.mensch td{background:#fbe3e2}
+tr.mensch td:first-child{box-shadow:inset 4px 0 0 var(--akzent)}
+.erg{border-bottom:1px solid var(--linie)}
+.erg .s{background:var(--text);color:#fff;border-radius:0;font-family:var(--schmal);font-weight:600}
+.chip{background:var(--panel2);color:var(--text);border-radius:0}
+.chip.ak{background:var(--akzent);color:#fff}
+select{background-color:#fff;color:var(--text);border:2px solid var(--text);border-radius:0;font-weight:600}
+select:hover{border-color:var(--akzent)}
+.mini{border:2px solid var(--text);color:var(--text);border-radius:0;background:#fff}
+.mini:hover{background:var(--akzent);border-color:var(--akzent);color:#fff}
+.klein,.leer{color:var(--mute)}
+.balken{background:var(--panel2);border-radius:0}
+.zeitung{border-top:5px solid var(--akzent);border-radius:0}
+.mehr{color:var(--akzent)}
+svg text{fill:var(--mute)}
+svg line{stroke:#e2e0da}
+:focus-visible{outline-color:var(--akzent)}
+@media (max-width:820px){.kopf h1{font-size:30px}nav{margin-left:-14px;margin-right:-14px;padding:0 14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 @media (max-width:820px){.stand .tagesdatum{font-size:21px}.kopf h1{font-size:25px}}
 </style>
