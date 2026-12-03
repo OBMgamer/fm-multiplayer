@@ -799,6 +799,18 @@ function seiteTabellen(el) {
     const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
     const teams = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
     const tage = {};
+    const termine = (Array.isArray(l.spieltage) ? l.spieltage : []).filter(t => Array.isArray(t.spiele) && t.spiele.length);
+    let komplett = false;
+    if (termine.length) {
+      // kompletter Ligaspielplan: Termine innerhalb von 4 Tagen bilden einen Spieltag
+      komplett = true;
+      const sortiert = termine.slice().sort((a, b) => (a.tag || 0) - (b.tag || 0));
+      let nrSt = 0, startTag = -99;
+      sortiert.forEach(t => {
+        if (!(t.tag > 0) || t.tag - startTag > 3) { nrSt++; startTag = t.tag || startTag; }
+        t.spiele.forEach(s => { if (s && s.heim) (tage[nrSt] ||= new Map()).set(s.heim + "|" + s.gast, { ...s, t: s.tag || t.tag || 0, gespielt: s.ht >= 0 && s.at >= 0 }); });
+      });
+    } else
     teams.forEach(v => SPIELE.filter(s => s.wettbewerb === l.name && (s.heim === v.name || s.gast === v.name)).sort((a, b) => a.t - b.t)
       .forEach((s, i) => { const k = s.heim + "|" + s.gast; (tage[i + 1] ||= new Map()).set(k, s); }));
     const nr = Object.keys(tage).map(Number).sort((a, b) => a - b);
@@ -811,7 +823,7 @@ function seiteTabellen(el) {
     const zeichne = () => {
       sessionStorageSet("spieltag_" + l.idx, sel.value);
       const sp = [...(tage[sel.value] || new Map()).values()].sort((a, b) => a.t - b.t);
-      $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") + `<div class="klein" style="margin-top:8px">Gezeigt werden die Spiele der Manager-Teams dieser Liga.</div>`;
+      $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") + (komplett ? "" : `<div class="klein" style="margin-top:8px">Bisher nur Spiele der Manager-Teams – der komplette Spieltag kommt mit dem nächsten Export der Mod.</div>`);
     };
     sel.onchange = zeichne; zeichne();
   };
