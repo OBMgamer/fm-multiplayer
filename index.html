@@ -789,6 +789,10 @@ function seiteTabellen(el) {
   const zeigeLiga = () => {
     sessionStorageSet("liga", ligaSel.value);
     const l = ligaJetzt(), z = Array.isArray(l.tabelle) ? l.tabelle : [];
+    // Form: letzte 5 Ligaspiele je Verein aus dem kompletten Spielplan
+    const fm = new Map(); (Array.isArray(l.spielplan) ? l.spielplan : []).forEach(s => { if (s && s.heim && s.ht >= 0 && s.at >= 0) fm.set(s.heim + "|" + s.gast, s); });
+    const gespielt = [...fm.values()].sort((a, b) => (a.tag || 0) - (b.tag || 0));
+    const formVon = name => gespielt.filter(s => s.heim === name || s.gast === name).slice(-5).map(s => ergebnisFuer({ ...s, gespielt: true }, name));
     const mensch = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).sort((a, b) => (a.v.platz || 99) - (b.v.platz || 99));
     $("#ligaInfo").innerHTML = (BILD("ligen", l.uid) ? `<img src="${BILD("ligen", l.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + (mensch.length ? "Manager in dieser Liga: " : "") + (mensch.length ? mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "");
     const sp = [
@@ -801,6 +805,7 @@ function seiteTabellen(el) {
       { t: "Tore", z: true, wert: r => feld(r, "LeagueGoalsForAgainst") ?? "" },
       { t: "Diff", z: true, wert: r => num(feld(r, "LeagueGoalDifference")) },
       { t: "Pkt", z: true, wert: r => num(feld(r, "LeaguePoints")), zeige: r => `<b>${esc(feld(r, "LeaguePoints") ?? "")}</b>` },
+      { t: "Form", wert: r => { const f = formVon(nm(r.Team)); return f.length ? f.reduce((a, e) => a + (e === "S" ? 3 : e === "U" ? 1 : 0), 0) : NaN; }, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${formVon(nm(r.Team)).map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
     ].filter((c, k) => k < 2 || z.some(r => { const w = c.wert(r); return w !== "" && !(typeof w === "number" && isNaN(w)); }));
     sortTabelle($("#ligaTab"), sp, z, { klasse: r => { const t = r.Team || {}; return M.some(m => m.v && (m.v.idx === t.idx || (t.uid && m.v.uid === t.uid) || m.v.name === nm(t))) ? "mensch" : ""; } });
   };
