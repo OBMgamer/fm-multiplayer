@@ -691,14 +691,15 @@ function statWert(s, ...muster) {
 function seiteKader(el) {
   el.innerHTML = `<div class="leiste" id="ka"></div><div class="raster r3" id="kz" style="margin-bottom:16px"></div><div class="karte"><h2>Spieler</h2><div id="kt"></div></div>`;
   vereinsAuswahl($("#ka"), v => {
-    const sp = (v.spieler || []).filter(s => s.name);
+    const uids = new Set((v.spieler || []).map(s => s.uid));
+    const sp = (v.spieler || []).filter(s => s.name).concat((v.verliehen || []).filter(s => s.name && !uids.has(s.uid)).map(s => ({ ...s, _verliehen: true })));
     const wert = sp.reduce((a, s) => a + (geld(s.wert) || 0), 0);
     const mw = sp.map(s => geld(s.wert)).filter(isFinite);
     const alter = sp.map(s => s.alter).filter(a => a > 0);
     $("#kz").innerHTML = [["Spieler", sp.length], ["Kaderwert", euro(wert)], ["Ø Alter", alter.length ? (alter.reduce((a, b) => a + b, 0) / alter.length).toFixed(1) : "–"], ["Wertvollster", mw.length ? esc(sp.find(s => geld(s.wert) === Math.max(...mw))?.name) : "–"]]
       .map(([l, w]) => `<div class="karte"><div class="klein">${l}</div><div class="gross">${w}</div></div>`).join("");
     sortTabelle($("#kt"), [
-      { t: "Name", wert: r => r.name, zeige: r => `${kopf(r.uid)}${esc(r.name)}${r.leihe === "True" ? ' <span class="chip">Leihe</span>' : ""}` },
+      { t: "Name", wert: r => r.name, zeige: r => `${kopf(r.uid)}${esc(r.name)}${leihText(r, v)}` },
       { t: "Pos", wert: r => r.pos }, { t: "Alter", z: true, wert: r => r.alter > 0 ? r.alter : NaN, zeige: r => r.alter > 0 ? r.alter : "–" },
       { t: "Nation", wert: r => r.nation },
       { t: "Marktwert", z: true, wert: r => geld(r.wert), zeige: r => esc(geldText(r.wert)) },
@@ -712,6 +713,14 @@ function seiteKader(el) {
   });
 }
 const fz = x => isNaN(x) ? "–" : Math.round(x);
+/** "geliehen von X" / "verliehen an Y" – je nachdem, bei wem der Spieler unter Vertrag steht */
+function leihText(r, v) {
+  if (r.leihe !== "True" && !r._verliehen) return "";
+  if (!r.vertrag_verein && !r._verliehen) return ' <span class="chip">Leihe</span>';
+  const eigen = r.vertrag_verein_uid > 0 ? r.vertrag_verein_uid === v.uid : (r.vertrag_verein ? r.vertrag_verein === v.name : !!r._verliehen);
+  if (eigen || r._verliehen) return ` <span class="chip">verliehen an ${esc(r.leih_verein || "?")}</span>`;
+  return ` <span class="chip ak">geliehen von ${esc(r.vertrag_verein || "?")}</span>`;
+}
 
 // ---------------------------------------------------------------- Transfers
 function transfersSammeln() {
