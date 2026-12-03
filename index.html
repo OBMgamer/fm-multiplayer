@@ -196,7 +196,11 @@ header{border-bottom:1px solid var(--linie);padding-top:22px}
   background:linear-gradient(180deg,var(--gold2) 0%,var(--gold) 55%,#9c7428 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .kopf .unter{color:var(--mute);letter-spacing:.2px}
 .stand .tagesdatum{color:var(--gold2)}
-.farbband{outline:1px solid rgba(212,168,74,.35);border-radius:0;height:4px}
+.farbband{height:1px;margin-top:20px;gap:0;outline:0;border-radius:0;background:linear-gradient(90deg,transparent,rgba(212,168,74,.25) 15%,var(--gold2) 50%,rgba(212,168,74,.25) 85%,transparent);box-shadow:0 0 12px rgba(243,213,138,.35)}
+.farbband span{display:none}
+.mgr .band{display:none}
+.mgr{padding-left:18px}
+.vpunkt{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}
 nav button.an{color:var(--gold2);border-bottom-color:var(--gold)}
 nav button:hover{color:var(--gold2)}
 h2{color:var(--gold2)}
@@ -435,7 +439,7 @@ function seiteUebersicht(el) {
     const quote = g > 0 && isFinite(w) ? Math.round(w / g * 100) + "%" : "–";
     return `<div class="karte mgr"><div class="band" style="background:${m.farbe}"></div>
       <div class="name">${esc(m.name)}</div>
-      <div class="verein">${esc(v.name || "vereinslos")}${v.liga ? " · " + esc(v.liga) : ""}</div>
+      <div class="verein">${v.name ? `<span class="vpunkt" style="background:${m.farbe}"></span>` : ""}${esc(v.name || "vereinslos")}${v.liga ? " · " + esc(v.liga) : ""}</div>
       <div class="zahlen">
         <div class="zahl"><div class="w">${v.platz > 0 ? v.platz + "." : "–"}</div><div class="l">Platz</div></div>
         <div class="zahl"><div class="w">${g > 0 && isFinite(w) ? `${w}-${d}-${l}` : "–"}</div><div class="l">S/U/N</div></div>
