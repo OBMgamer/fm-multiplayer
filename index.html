@@ -246,7 +246,7 @@ main,main.breit{max-width:none;padding-left:28px;padding-right:28px}
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
-<script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
+<script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>' + ["vereine", "ligen", "spieler"].map(function (a) { return '<script src="bilder_' + a + '.js?v=' + Math.floor(v / 36e5) + '"><\/script>'; }).join("")); })();</script>
 <script>
 "use strict";
 const D = window.FMDATEN || null;
@@ -283,8 +283,11 @@ function euro(v, kurz = true) {
 }
 const geldText = x => x == null || x === "" ? "–" : (/^-?\d+(\.\d+)?$/.test(String(x).trim()) ? euro(+x) : String(x));
 // Wappen und Spielerköpfe (Dateien bilder/vereine/<UID>.png und bilder/spieler/<UID>.png; fehlt eine, verschwindet das Bild)
-const wappen = (uid, gross = false) => uid > 0 ? `<img class="wappen${gross ? " gross" : ""}" src="bilder/vereine/${uid}.png" alt="" loading="lazy" onerror="this.remove()">` : "";
-const kopf = uid => uid > 0 ? `<img class="kopfbild" src="bilder/spieler/${uid}.png" alt="" loading="lazy" onerror="this.remove()">` : "";
+const BILD = (art, uid) => uid > 0 && window.FMBILDER && window.FMBILDER[art] ? window.FMBILDER[art][uid] : null;
+const wappen = (uid, gross = false) => { const b = BILD("vereine", uid); return b ? `<img class="wappen${gross ? " gross" : ""}" src="${b}" alt="">` : ""; };
+const kopf = uid => { const b = BILD("spieler", uid); return b ? `<img class="kopfbild" src="${b}" alt="">` : ""; };
+const ligaLogo = uid => { const b = BILD("ligen", uid); return b ? `<img class="wappen" src="${b}" alt="">` : ""; };
+const ligaUid = v => { const l = LIGEN.find(x => x.idx === v.liga_idx) || LIGEN.find(x => x.name === v.liga); return l ? l.uid : 0; };
 function farbe(s, ersatz) {
   if (!s) return ersatz;
   const m = String(s).match(/([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/);
@@ -488,7 +491,7 @@ function seiteUebersicht(el) {
   sortTabelle($("#mgrTab"), [
     { t: "Manager", wert: r => r.m.name, zeige: r => `${wappen(r.v.uid, true)}<b>${esc(r.m.name)}</b>` },
     { t: "Verein", wert: r => r.v.name || "", zeige: r => esc(r.v.name || "vereinslos") },
-    { t: "Liga", wert: r => r.v.liga || "", zeige: r => `<span class="klein">${esc(r.v.liga || "")}</span>` },
+    { t: "Liga", wert: r => r.v.liga || "", zeige: r => r.v.liga ? `${ligaLogo(ligaUid(r.v))}<span class="klein">${esc(r.v.liga)}</span>` : "" },
     { t: "Platz", z: true, wert: r => r.v.platz > 0 ? -r.v.platz : NaN, zeige: r => r.v.platz > 0 ? r.v.platz + "." : "–" },
     { t: "Pkt/Sp", z: true, wert: r => r.ppg, zeige: r => st(r.ppg, 2) },
     { t: "Spiele", z: true, wert: r => r.g, zeige: r => st(r.g) },
@@ -658,7 +661,7 @@ function seiteTabellen(el) {
     sessionStorageSet("liga", ligaSel.value);
     const l = ligen.find(x => String(x.idx) === ligaSel.value), z = l.tabelle;
     const mensch = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).sort((a, b) => (a.v.platz || 99) - (b.v.platz || 99));
-    $("#ligaInfo").innerHTML = mensch.length ? "Manager in dieser Liga: " + mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "";
+    $("#ligaInfo").innerHTML = (BILD("ligen", l.uid) ? `<img src="${BILD("ligen", l.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + (mensch.length ? "Manager in dieser Liga: " : "") + (mensch.length ? mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "");
     const sp = [
       { t: "#", z: true, wert: r => num(feld(r, "TablePosition", "Position")) || z.indexOf(r) + 1 },
       { t: "Verein", wert: r => nm(r.Team), zeige: r => { const m = mgrVonVerein(nm(r.Team)); return wappen((r.Team || {}).uid) + esc(nm(r.Team)) + (m ? ` <span class="klein">(${esc(m.name)})</span>` : ""); } },
@@ -904,7 +907,8 @@ function seiteRuhm(el) {
     const l = LIGEN.find(x => String(x.idx) === histSel.value); if (!l) { $("#histBox").innerHTML = '<div class="leer">Keine Historie vorhanden.</div>'; return; }
     const alle = histSel.dataset.alle === "1";
     const n = (l.historie || []).length;
-    const hist = generischeTabelle(l.historie, alle ? 200 : 10) + (n > 10 ? `<button class="mehr" id="histMehr">${alle ? "weniger anzeigen" : "alle " + n + " Jahre anzeigen"}</button>` : "");
+    const logo = BILD("ligen", l.uid) ? `<img src="${BILD("ligen", l.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;display:block;margin-bottom:8px">` : "";
+    const hist = logo + generischeTabelle(l.historie, alle ? 200 : 10) + (n > 10 ? `<button class="mehr" id="histMehr">${alle ? "weniger anzeigen" : "alle " + n + " Jahre anzeigen"}</button>` : "");
     const aw = (l.awards || []).filter(a => a.name && (a.sieger || []).length);
     $("#histBox").innerHTML = hist + (aw.length ? `<div class="leiste" style="margin-top:16px"><select id="awSel">${aw.map((a, i) => `<option value="${i}">${esc(a.name)}</option>`).join("")}</select></div><div id="awBox"></div>` : "");
     if (aw.length) {
