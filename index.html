@@ -117,8 +117,7 @@ svg text{fill:var(--mute);font-size:11px;font-family:var(--schrift)}
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
-<script src="daten.js"></script>
-<script src="historie.js"></script>
+<script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
 <script>
 "use strict";
 const D = window.FMDATEN || null;
