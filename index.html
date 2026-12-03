@@ -775,10 +775,19 @@ function seiteTabellen(el) {
     </div>
     <div class="karte"><div class="ddkopf"><h2>Spieltag</h2><select id="stSel"></select></div><div id="spListe"></div></div>`;
   const ligaSel = $("#ligaSel");
+  const ARCH = Array.isArray(D.ligen_archiv) ? D.ligen_archiv : [];
+  // aktuell gewählte Liga + Saison: aktuelle Saison = Live-Daten, sonst archivierte Tabelle/Spielplan
+  const ligaJetzt = () => {
+    const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
+    const j = $("#saisonSel").value;
+    if (!j || String(j) === String(l.jahr)) return l;
+    const a = ARCH.find(x => String(x.uid) === String(l.uid) && String(x.jahr) === String(j));
+    return a ? { ...l, jahr: a.jahr, tabelle: a.tabelle || [], spielplan: a.spielplan || [], spieltage: [], alt: true } : l;
+  };
   const gL = sessionStorageGet("liga"); if (gL && ligen.some(l => String(l.idx) === gL)) ligaSel.value = gL;
   const zeigeLiga = () => {
     sessionStorageSet("liga", ligaSel.value);
-    const l = ligen.find(x => String(x.idx) === ligaSel.value), z = l.tabelle;
+    const l = ligaJetzt(), z = Array.isArray(l.tabelle) ? l.tabelle : [];
     const mensch = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).sort((a, b) => (a.v.platz || 99) - (b.v.platz || 99));
     $("#ligaInfo").innerHTML = (BILD("ligen", l.uid) ? `<img src="${BILD("ligen", l.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + (mensch.length ? "Manager in dieser Liga: " : "") + (mensch.length ? mensch.map(m => `<span class="chip ak">${esc(m.name)} · ${esc(m.v.name)}</span>`).join("") : "");
     const sp = [
@@ -796,7 +805,7 @@ function seiteTabellen(el) {
   };
   // Spieltage der Liga: n-tes Ligaspiel jedes Manager-Teams = Spieltag n (Spiele ohne Manager-Team kennt die Mod nicht)
   const zeigeSpieltag = () => {
-    const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
+    const l = ligaJetzt();
     const teams = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
     const tage = {};
     const termine = (Array.isArray(l.spieltage) ? l.spieltage : []).filter(t => Array.isArray(t.spiele) && t.spiele.length);
@@ -820,25 +829,31 @@ function seiteTabellen(el) {
         t.spiele.forEach(s => { if (s && s.heim) (tage[nrSt] ||= new Map()).set(s.heim + "|" + s.gast, { ...s, t: s.tag || t.tag || 0, gespielt: s.ht >= 0 && s.at >= 0 }); });
       });
     } else
-    teams.forEach(v => SPIELE.filter(s => s.wettbewerb === l.name && (s.heim === v.name || s.gast === v.name)).sort((a, b) => a.t - b.t)
+    if (!l.alt) teams.forEach(v => SPIELE.filter(s => s.wettbewerb === l.name && (s.heim === v.name || s.gast === v.name)).sort((a, b) => a.t - b.t)
       .forEach((s, i) => { const k = s.heim + "|" + s.gast; (tage[i + 1] ||= new Map()).set(k, s); }));
     const nr = Object.keys(tage).map(Number).sort((a, b) => a - b);
     const sel = $("#stSel");
     if (!nr.length) { sel.innerHTML = ""; $("#spListe").innerHTML = '<div class="leer">Für diese Liga sind noch keine Ligaspiele der Manager-Teams bekannt.</div>'; return; }
     const naechster = nr.find(n => [...tage[n].values()].some(s => !s.gespielt)) || nr[nr.length - 1];
-    const merk = sessionStorageGet("spieltag_" + l.idx);
+    const merk = sessionStorageGet("spieltag_" + l.idx + "_" + l.jahr);
     sel.innerHTML = nr.map(n => { const d = [...tage[n].values()].map(s => kurzDatum(s)).filter(Boolean).sort()[0] || ""; return `<option value="${n}">${n}. Spieltag${d ? " · " + d : ""}${n === naechster ? " (nächster)" : ""}</option>`; }).join("");
     sel.value = merk && tage[merk] ? merk : String(naechster);
     const zeichne = () => {
-      sessionStorageSet("spieltag_" + l.idx, sel.value);
+      sessionStorageSet("spieltag_" + l.idx + "_" + l.jahr, sel.value);
       const sp = [...(tage[sel.value] || new Map()).values()].sort((a, b) => a.t - b.t);
       $("#spListe").innerHTML = sp.map(s => ergZeile(s)).join("") + (komplett ? "" : `<div class="klein" style="margin-top:8px">Bisher nur Spiele der Manager-Teams – der komplette Spieltag kommt mit dem nächsten Export der Mod.</div>`);
     };
     sel.onchange = zeichne; zeichne();
   };
   const statArt = () => sessionStorageGet("statart") || "spieler";
-  const saisonFuellen = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; $("#saisonSel").innerHTML = `<option>${esc(saisonText(l.jahr) || D.saison || "")}</option>`; };
-  const zeigeStat = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt())); $("#statBox").innerHTML = statistiken(l, statArt()); };
+  const saisonFuellen = () => {
+    const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0];
+    const jahre = [...new Set([String(l.jahr || ""), ...ARCH.filter(x => String(x.uid) === String(l.uid)).map(x => String(x.jahr))])].filter(Boolean).sort((a, b) => b - a);
+    $("#saisonSel").innerHTML = (jahre.length ? jahre : [""]).map(j => `<option value="${esc(j)}">${esc(saisonText(j) || D.saison || "")}</option>`).join("");
+    $("#saisonSel").value = String(l.jahr || "");
+  };
+  $("#saisonSel").onchange = () => { zeigeLiga(); zeigeStat(); zeigeSpieltag(); };
+  const zeigeStat = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt())); $("#statBox").innerHTML = ligaJetzt().alt ? '<div class="leer">Statistiken gibt es nur für die laufende Saison.</div>' : statistiken(l, statArt()); };
   el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
   ligaSel.onchange = () => { saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag(); };
   saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag();
