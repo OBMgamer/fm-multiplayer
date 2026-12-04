@@ -694,7 +694,7 @@ function tickerBauen() {
   const sig = html.length + "|" + (html.match(/<img/g) || []).length;
   if (sig === tickerSig) return; tickerSig = sig;
   lauf.innerHTML = `<div class="tk-block">${html}</div><div class="tk-block" aria-hidden="true">${html}</div>`;
-  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(4, b.offsetWidth / 1280) + "s"; });
+  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(1, b.offsetWidth / 12800) + "s"; });
 }
 function zeige(hash) {
   try { tickerBauen(); } catch (e) { console.warn("Ticker", e); }
