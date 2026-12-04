@@ -1364,8 +1364,12 @@ function seitePokale(el) {
     const p = pokal(); const rs = runden(p); const tab = rs.find(r => Array.isArray(r.tabelle) && r.tabelle.length > 1);
     const vereine = M.filter(m => m.v && spielt(p, m.v)).map(m => m.v);
     el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt()));
+    // FMs Wettbewerbs-Statistiken (alle Teams) nur, wenn sie die wichtigen Werte enthalten (Tore bzw. bei Mannschaften Tore/Ballbesitz) und schon gespielt wurde;
+    // sonst die bewährte Ansicht aus den Spielern der Manager-Teams (Tore, Vorlagen, xG, Note ...)
     const vomWettbewerb = statArt() === "teams" ? p.teamstats : p.spielerstats;
-    $("#pokStat").innerHTML = vomWettbewerb && Object.keys(vomWettbewerb).length ? wettbewerbStats(vomWettbewerb, statArt() === "teams")
+    const titelVon = (st, k) => { const kz = st["#" + k] || {}; return String(kz.StatValueHeaderLong || kz.StatValueHeader || k.split("|")[0]); };
+    const brauchbar = st => st && Object.entries(st).some(([k, v]) => !k.startsWith("#") && Array.isArray(v) && v.some(r => r && +String(r.StatValueFloat ?? r.StatValue ?? 0).replace(",", ".") > 0) && /^Tore$/i.test(titelVon(st, k)));
+    $("#pokStat").innerHTML = (brauchbar(vomWettbewerb) || (vomWettbewerb && !vereine.length && Object.keys(vomWettbewerb).length)) ? wettbewerbStats(vomWettbewerb, statArt() === "teams")
       : statistiken({ idx: p.idx, name: p.name, tabelle: tab ? tab.tabelle : [], _vereine: vereine }, statArt());
   };
   // Spieltage des Wettbewerbs aus den Spielen der Manager-Teams (gleiche Runde bzw. Termine innerhalb von 3 Tagen)
