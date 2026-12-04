@@ -1500,31 +1500,38 @@ function seiteFinanzen(el, eingebettet = false) {
 }
 /** Tabellenplatz der Manager-Vereine einer Liga über die Exporte einer Saison (Platz 1 oben) */
 function platzKurve(el, l, saison) {
+  // Spieltage der Saison aus dem Spielplan: jeder Verein spielt einmal pro Spieltag -> letzter Termin je Spieltag
+  const planMap = new Map(); (Array.isArray(l.spielplan) ? l.spielplan : []).forEach(x => { if (x && x.heim && x.tag > 0) planMap.set(x.heim + "|" + x.gast, x); });
+  const anz = {}, ende = [];
+  [...planMap.values()].sort((a, b) => a.tag - b.tag).forEach(x => { const nr = Math.max(anz[x.heim] || 0, anz[x.gast] || 0) + 1; anz[x.heim] = anz[x.gast] = nr; ende[nr] = Math.max(ende[nr] || 0, x.tag); });
+  const N = ende.length - 1 > 0 ? ende.length - 1 : ((Array.isArray(l.tabelle) ? l.tabelle.length : 18) - 1) * 2;
+  // Spieltag eines Exports = Zahl der Spieltage, deren letzter Termin schon vorbei ist
+  const spieltagAm = t => { let n = 0; for (let i = 1; i < ende.length; i++) if (ende[i] && ende[i] <= t) n = i; return n; };
   const snaps = (H.verlauf || []).filter(sn => sn && (!saison || sn.saison === saison) && sn.tag > 0).sort((a, b) => a.tag - b.tag);
   const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name));
   const FARBEN = ["#f3d58a", "#b98cff", "#ff5a86", "#3fcf8e", "#5ab0ff", "#ff9f43", "#f472b6", "#2dd4bf", "#e5e7eb", "#facc15"];
-  const reihen = vereine.map((m, i) => ({ name: m.v.name, mgr: m.name, uid: m.v.uid, farbe: FARBEN[i % FARBEN.length],
-    punkte: snaps.map(sn => { const v = (sn.vereine || []).find(y => y.uid === m.v.uid); return v && v.platz > 0 && v.liga === l.name ? [sn.tag, v.platz, sn.datum] : null; }).filter(Boolean) }));
-  const tage = [...new Set(reihen.flatMap(r => r.punkte.map(q => q[0])))].sort((a, b) => a - b);
-  if (tage.length < 2) { el.innerHTML = '<div class="leer">Der Tabellenverlauf füllt sich mit jedem Export (ab dem zweiten Spieltag wird es spannend).</div>'; return; }
+  const reihen = vereine.map((m, i) => {
+    const proSt = new Map();   // je Spieltag der letzte Export
+    snaps.forEach(sn => { const v = (sn.vereine || []).find(y => y.uid === m.v.uid); const st = ende.length > 1 ? spieltagAm(sn.tag) : 0; if (v && v.platz > 0 && v.liga === l.name && st > 0) proSt.set(st, v.platz); });
+    return { name: m.v.name, farbe: FARBEN[i % FARBEN.length], punkte: [...proSt.entries()].sort((a, b) => a[0] - b[0]) };
+  });
   const n = Math.max((Array.isArray(l.tabelle) ? l.tabelle.length : 0) || 18, ...reihen.flatMap(r => r.punkte.map(q => q[1])));
-  const W = 1000, Hh = 300, p = { l: 34, r: 190, t: 10, b: 26 };
-  const X = t => p.l + (tage.indexOf(t)) / Math.max(1, tage.length - 1) * (W - p.l - p.r), Y = pl => p.t + (pl - 1) / Math.max(1, n - 1) * (Hh - p.t - p.b);
-  const datum = t => { for (const r of reihen) { const q = r.punkte.find(x => x[0] === t); if (q && q[2]) return String(q[2]).slice(0, 5); } return ""; };
-  const xTicks = tage.filter((_, i) => i % Math.max(1, Math.ceil(tage.length / 10)) === 0);
+  const W = 1000, Hh = 300, p = { l: 34, r: 190, t: 10, b: 30 };
+  const X = st => p.l + (st - 1) / Math.max(1, N - 1) * (W - p.l - p.r), Y = pl => p.t + (pl - 1) / Math.max(1, n - 1) * (Hh - p.t - p.b);
   const zeilen = [1, ...Array.from({ length: n }, (_, i) => i + 1).filter(x => x % 5 === 0), n].filter((x, i, a) => a.indexOf(x) === i);
+  const spalten = Array.from({ length: N }, (_, i) => i + 1).filter(x => x === 1 || x % 5 === 0 || x === N);
+  const hinweis = reihen.some(r => r.punkte.length) ? "" : `<div class="klein" style="margin-top:6px">Noch kein Spieltag gespielt – die Linien starten nach dem 1. Spieltag.</div>`;
   el.innerHTML = `<svg class="platzsvg" viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto">
     ${zeilen.map(z => `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(z)}" y2="${Y(z)}" stroke="rgba(255,255,255,.06)"/><text x="${p.l - 8}" y="${Y(z) + 4}" text-anchor="end">${z}.</text>`).join("")}
-    ${xTicks.map(t => `<text x="${X(t)}" y="${Hh - 6}" text-anchor="middle">${esc(datum(t))}</text>`).join("")}
+    ${Array.from({ length: N }, (_, i) => i + 1).map(st => `<line x1="${X(st)}" x2="${X(st)}" y1="${p.t}" y2="${Hh - p.b}" stroke="rgba(255,255,255,${spalten.includes(st) ? ".07" : ".025"})"/>`).join("")}
+    ${spalten.map(st => `<text x="${X(st)}" y="${Hh - 10}" text-anchor="middle">${st}</text>`).join("")}
+    <text x="${(p.l + W - p.r) / 2}" y="${Hh}" text-anchor="middle" style="font-size:11px">Spieltag</text>
     ${reihen.map(r => r.punkte.length ? `<polyline fill="none" stroke="${r.farbe}" stroke-width="2.5" stroke-linejoin="round" points="${r.punkte.map(q => X(q[0]) + "," + Y(q[1])).join(" ")}"/>
-      ${r.punkte.map(q => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3" fill="${r.farbe}"><title>${esc(r.name)}: ${q[1]}. (${esc(q[2] || "")})</title></circle>`).join("")}
-` : "").join("")}
-    ${(() => { // Beschriftung am Ende, ohne Überlappung (mind. 15 px Abstand)
-      const ende = reihen.filter(r => r.punkte.length).map(r => { const q = r.punkte[r.punkte.length - 1]; return { r, x: X(q[0]) + 8, y: Y(q[1]) + 4, p: q[1] }; }).sort((a, b) => a.y - b.y);
-      ende.forEach((e, i) => { if (i && e.y - ende[i - 1].y < 15) e.y = ende[i - 1].y + 15; });
-      return ende.map(e => `<text x="${e.x}" y="${e.y}" style="fill:${e.r.farbe};font-weight:600">${e.p}. ${esc(e.r.name)}</text>`).join("");
-    })()}
-  </svg>`;
+      ${r.punkte.map(q => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3" fill="${r.farbe}"><title>${esc(r.name)}: ${q[1]}. nach dem ${q[0]}. Spieltag</title></circle>`).join("")}` : "").join("")}
+    ${(() => { const e2 = reihen.filter(r => r.punkte.length).map(r => { const q = r.punkte[r.punkte.length - 1]; return { r, y: Y(q[1]) + 4, p: q[1] }; }).sort((a, b) => a.y - b.y);
+      e2.forEach((e, i) => { if (i && e.y - e2[i - 1].y < 15) e.y = e2[i - 1].y + 15; });
+      return e2.map(e => `<text x="${W - p.r + 10}" y="${e.y}" style="fill:${e.r.farbe};font-weight:600">${e.p}. ${esc(e.r.name)}</text>`).join(""); })()}
+  </svg>${hinweis}`;
 }
 function kurve(el, reihen) {
   const alle = reihen.flatMap(r => r.punkte);
