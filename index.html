@@ -1168,6 +1168,17 @@ function pokaleDabei(v) {
   const namen = new Set(POKALE().map(p => p.name));
   return [...new Set(SPIELE.filter(x => !x.gespielt && namen.has(x.wettbewerb) && (x.heim === v.name || x.gast === v.name) && x.t >= (D.tag || 0)).map(x => x.wettbewerb))].sort();
 }
+/** Statistiken, wie FM sie für den Wettbewerb liefert: je Kategorie die Top 3 (alle Mannschaften, nicht nur Manager-Teams) */
+function wettbewerbStats(stats, teams) {
+  const bloecke = Object.entries(stats).map(([titel, liste]) => {
+    const top = (Array.isArray(liste) ? liste : []).filter(r => r && typeof r === "object").slice(0, 3);
+    const wert = r => { const v = r.StatValue; const t = v && typeof v === "object" ? (v.DisplayValue ?? v.PropertyValue ?? v.Value ?? "") : (r.StatValueFloat ?? v ?? ""); return String(t); };
+    return `<div class="statblock"><div class="stattitel">${esc(titel)}</div>${top.length ? top.map((r, i) => { const pl = r.Player || {}, t = r.Team || {};
+      return `<div class="statzeile${i === 0 ? " eins" : ""}">${teams ? "" : kopf(pl.uid)}${wappen(t.uid || TEAMUID[nm(t)])}<span class="t${istMensch(nm(t), t.uid) ? " mgrrot" : ""}">${esc(teams ? nm(t) : nm(pl))}</span><span class="w">${esc(wert(r))}</span></div>`; }).join("") : '<div class="klein">–</div>'}</div>`;
+  });
+  const h = Math.ceil(bloecke.length / 2);
+  return `<div class="klein" style="margin:-4px 0 10px">Alle Mannschaften · Werte von FM für diesen Wettbewerb</div><div class="statspalten"><div>${bloecke.slice(0, h).join("")}</div><div>${bloecke.slice(h).join("")}</div></div>`;
+}
 const KEIN_POKAL = /test|freundschaft|friendl|benefiz|charity|wohltät/i;
 function seitePokale(el) {
   const spielt = (p, v) => SPIELE.some(x => x.wettbewerb === p.name && (x.heim === v.name || x.gast === v.name));
@@ -1208,7 +1219,7 @@ function seitePokale(el) {
       }
       rs = [...nachRunde.entries()].map(([name, spiele]) => {
         const teams = new Set(spiele.flatMap(x => [x.heim, x.gast])), mehrfach = spiele.length > teams.size / 2 * 2.5;
-        return /liga|gruppe|league|group/i.test(name) || mehrfach ? { name, tabelle: tabelleAus(spiele), spiele } : { name, spiele };
+        return /liga|gruppe|league|group/i.test(name) ? { name, tabelle: tabelleAus(spiele), spiele } : { name, spiele };
       });
     }
     return rs; };
@@ -1290,7 +1301,9 @@ function seitePokale(el) {
     const p = pokal(); const rs = runden(p); const tab = rs.find(r => Array.isArray(r.tabelle) && r.tabelle.length > 1);
     const vereine = M.filter(m => m.v && spielt(p, m.v)).map(m => m.v);
     el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt()));
-    $("#pokStat").innerHTML = statistiken({ idx: p.idx, name: p.name, tabelle: tab ? tab.tabelle : [], _vereine: vereine }, statArt());
+    const vomWettbewerb = statArt() === "teams" ? p.teamstats : p.spielerstats;
+    $("#pokStat").innerHTML = vomWettbewerb && Object.keys(vomWettbewerb).length ? wettbewerbStats(vomWettbewerb, statArt() === "teams")
+      : statistiken({ idx: p.idx, name: p.name, tabelle: tab ? tab.tabelle : [], _vereine: vereine }, statArt());
   };
   // Spieltage des Wettbewerbs aus den Spielen der Manager-Teams (gleiche Runde bzw. Termine innerhalb von 3 Tagen)
   const zeigeSpieltag = () => {
