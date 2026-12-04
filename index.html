@@ -62,7 +62,8 @@ details.karte>.klappinhalt{padding:0 18px 16px}
 .karte>h2.mitmini{display:flex;align-items:center;justify-content:space-between}
 .karte.zu>:not(h2):not(.ddkopf){display:none}
 .karte.zu>.ddkopf{margin-bottom:0}
-.karte.zu>.ddkopf select,.karte.zu>.ddkopf .statumschalter button{display:none}
+.karte.zu>.ddkopf select,.karte.zu>.ddkopf .statumschalter button:not(.mini){display:none}
+.karte.zu .mini{display:inline-flex!important}
 .karte.zu>h2{margin-bottom:0}
 .klappleiste{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
 .klappleiste button{background:var(--panel2);color:var(--mute);border:1px solid var(--linie);border-radius:8px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
