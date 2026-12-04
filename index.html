@@ -1146,7 +1146,7 @@ function ausgabeDatum(alle, w) {
 
 // ---------------------------------------------------------------- Duelle
 // ---------------------------------------------------------------- Pokale
-const POKALE = () => (Array.isArray(D.pokale) ? D.pokale : []).filter(p => p && p.name);
+const POKALE = () => (Array.isArray(D.pokale) ? D.pokale : []).filter(p => p && p.name && !/test|freundschaft|friendl|benefiz|charity|wohltät/i.test(p.name));
 const pokalKurz = n => { const t = String(n || ""); const k = { "Champions League": "CL", "Europa League": "EL", "Conference League": "ECL" }; for (const x in k) if (t.includes(x)) return k[x]; return t.replace(/^(UEFA|Coppa|Copa|Coupe|Taça)\s+/i, "").split(/\s+/).slice(0, 2).join(" "); };
 /** Pokale, in denen der Verein noch ein Spiel angesetzt hat */
 function pokaleDabei(v) {
@@ -1154,61 +1154,85 @@ function pokaleDabei(v) {
   const namen = new Set(POKALE().map(p => p.name));
   return [...new Set(SPIELE.filter(x => !x.gespielt && namen.has(x.wettbewerb) && (x.heim === v.name || x.gast === v.name) && x.t >= (D.tag || 0)).map(x => x.wettbewerb))].sort();
 }
-function seitePokale(el, wahl) {
-  const pk = POKALE().filter(p => M.some(m => m.v && SPIELE.some(x => x.wettbewerb === p.name && (x.heim === m.v.name || x.gast === m.v.name))) || (p.runden || []).length);
+const KEIN_POKAL = /test|freundschaft|friendl|benefiz|charity|wohltät/i;
+function seitePokale(el) {
+  const spielt = (p, v) => SPIELE.some(x => x.wettbewerb === p.name && (x.heim === v.name || x.gast === v.name));
+  const pk = POKALE().filter(p => !KEIN_POKAL.test(p.name) && (M.some(m => m.v && spielt(p, m.v)) || (p.runden || []).length));
   if (!pk.length) { el.innerHTML = karte("Pokale", '<div class="leer">Noch keine Pokaldaten – sie kommen mit dem nächsten Export der Mod.</div>'); return; }
-  el.innerHTML = `<div class="leiste"><select id="pokSel">${pk.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</select></div>
-    <div class="raster r2" style="margin-bottom:16px"><div class="karte"><div id="pokKopf"></div><h2 style="margin-top:12px">Manager im Wettbewerb</h2><div id="pokMgr"></div></div>
-      <div class="karte"><h2>Sieger der letzten Jahre</h2><div id="pokHist"></div></div></div>
-    <div id="pokRunden"></div>`;
-  const sel = $("#pokSel");
-  const merk = wahl || sessionStorageGet("pokal"); if (merk && pk.some(p => p.name === merk)) sel.value = merk;
-  const zeige = () => {
-    sessionStorageSet("pokal", sel.value);
-    const p = pk.find(x => x.name === sel.value); if (!p) return;
-    const logo = BILD("ligen", p.uid);
-    $("#pokKopf").innerHTML = `<div class="histkopf">${logo ? `<img class="wappen" src="${logo}" alt="">` : ""}<b style="font-size:20px">${esc(p.name)}</b></div>
-      <div class="klein">${[p.nation || p.kontinent || "", p.jahr ? "Saison " + saisonText(p.jahr) : "", p.runde_aktuell ? "aktuell: " + p.runde_aktuell : ""].filter(Boolean).map(esc).join(" · ")}</div>`;
-    // Manager-Vereine: Spiele in diesem Wettbewerb
-    const zeilen = M.filter(m => m.v).map(m => {
-      const sp = SPIELE.filter(x => x.wettbewerb === p.name && (x.heim === m.v.name || x.gast === m.v.name)).sort((a, b) => a.t - b.t);
-      return { m, sp, naechst: sp.find(x => !x.gespielt), letzt: sp.filter(x => x.gespielt).pop() };
-    }).filter(z => z.sp.length);
-    $("#pokMgr").innerHTML = zeilen.length ? zeilen.sort((a, b) => (!!b.naechst) - (!!a.naechst) || a.m.v.name.localeCompare(b.m.v.name)).map(z => {
-      const v = z.m.v, n = z.naechst, l = z.letzt;
-      const geg = x => x.heim === v.name ? x.gast : x.heim, gegUid = x => x.heim === v.name ? x.gast_uid : x.heim_uid;
-      const status = n ? `<span class="chip ak">dabei</span> ${esc(n.runde || "nächstes Spiel")}: ${wappen(gegUid(n))}<span class="${istMensch(geg(n), gegUid(n)) ? "duell" : ""}">${esc(geg(n))}</span> <span class="klein">${esc(kurzDatum(n))}</span>`
-        : l ? `<span class="chip">kein Spiel angesetzt</span> zuletzt ${esc(l.runde || "")}: ${esc(l.heim)} ${l.ht}:${l.at} ${esc(l.gast)}${l.gesamt_h ? ` <span class="klein">(gesamt ${esc(l.gesamt_h)}:${esc(l.gesamt_a)})</span>` : ""}` : "";
-      const bilanz = z.sp.filter(x => x.gespielt).map(x => `<span class="${ergebnisFuer(x, v.name)}" title="${esc((x.runde || "") + " · " + x.heim + " " + x.ht + ":" + x.at + " " + x.gast)}">${ergebnisFuer(x, v.name)}</span>`).join("");
-      return `<div class="pokzeile"><div>${wappen(v.uid)}<b>${esc(v.name)}</b> <span class="klein">${esc(z.m.name)}</span></div><div>${status}</div>${bilanz ? `<div class="form" style="margin-top:4px">${bilanz}</div>` : ""}</div>`;
-    }).join("") : '<div class="leer">Kein Manager-Verein spielt in diesem Wettbewerb.</div>';
-    $("#pokHist").innerHTML = Array.isArray(p.historie) && p.historie.length ? generischeTabelle(p.historie, 10) : '<div class="leer">Keine Historie vorhanden.</div>';
-    // Runden: Ligaphase als Tabelle, K.-o.-Runden als Paarungen
-    const runden = (p.runden || []).filter(r => (Array.isArray(r.tabelle) && r.tabelle.length) || (Array.isArray(r.paarungen) && r.paarungen.length));
-    const teamName = t => nm(t && (t.Team || t)) || "";
-    const teamUid = t => { const x = t && (t.Team || t); return (x && x.uid) || 0; };
-    $("#pokRunden").innerHTML = runden.length ? `<div class="raster r2">${runden.map((r, i) => `<div class="karte"><h2>${esc(r.name || r.stufe || "Runde " + (i + 1))}</h2>${
-      Array.isArray(r.tabelle) && r.tabelle.length ? `<div class="pokTab" data-i="${i}"></div>` :
-      r.paarungen.map(t => {
-        const h = teamName(t.HomeTeam), g = teamName(t.AwayTeam), hu = teamUid(t.HomeTeam), gu = teamUid(t.AwayTeam);
-        const hs = t.HomeScore, as = t.AwayScore, gesp = hs != null && hs !== "" && +hs >= 0 && as != null && as !== "" && +as >= 0;
-        const agg = String(t.DisplayAggregateScore) === "True" && t.AggregateHomeScore != null ? ` <span class="klein">(${esc(t.AggregateHomeScore)}:${esc(t.AggregateAwayScore)})</span>` : "";
-        const mh = istMensch(h, hu), mg = istMensch(g, gu);
-        return `<div class="erg"><span class="t r${mh ? " mgrrot" : ""}">${esc(h)}${wappen(hu).replace("margin-right:7px", "")}</span><span class="s">${gesp ? esc(hs + ":" + as) : "–:–"}</span><span class="t${mg ? " mgrrot" : ""}">${wappen(gu)}${esc(g)}${agg}</span></div>`;
-      }).join("")}</div>`).join("")}</div>` : `<div class="karte"><div class="leer">Die Runden dieses Wettbewerbs kommen mit dem nächsten Export der Mod.</div></div>`;
-    runden.forEach((r, i) => {
-      const box = el.querySelector(`.pokTab[data-i="${i}"]`); if (!box) return; const z = r.tabelle;
-      sortTabelle(box, [
+  el.innerHTML = `<div class="raster saisonraster" style="margin-bottom:16px">
+      <div class="karte"><div class="ddkopf"><h2 id="rundeTitel">Aktuelle Runde</h2><div style="display:flex;gap:8px;margin-left:auto"><select id="pokSel">${pk.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join("")}</select><select id="rundeSel" title="Runde"></select></div></div>
+        <div id="pokInfo" class="klein" style="margin-bottom:8px"></div><div id="rundeBox"></div><div id="pokLeg"></div></div>
+      <div class="karte statkarte"><div class="ddkopf"><h2>Statistiken</h2><div class="statumschalter"><button data-art="spieler">Spieler</button><button data-art="teams">Mannschaften</button></div></div><div id="pokStat"></div></div>
+    </div>
+    <div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Spieltag</h2><select id="pokStSel"></select></div><div id="pokSpiele"></div></div>
+    <div class="karte"><h2>Letzte Sieger</h2><div id="pokHist"></div></div>`;
+  const sel = $("#pokSel"), rSel = $("#rundeSel");
+  const merk = sessionStorageGet("pokal"); if (merk && pk.some(p => p.name === merk)) sel.value = merk;
+  const pokal = () => pk.find(x => x.name === sel.value) || pk[0];
+  const runden = p => { const ok = r => r && ((Array.isArray(r.tabelle) && r.tabelle.length > 1) || (Array.isArray(r.paarungen) && r.paarungen.length));
+    const rs = (p.runden || []).filter(ok); if (!rs.length && ok(p.aktuell)) rs.push(p.aktuell); return rs; };
+  const teamName = t => nm(t && (t.Team || t)) || "", teamUid = t => { const x = t && (t.Team || t); return (x && x.uid) || TEAMUID[teamName(t)] || 0; };
+  const statArt = () => sessionStorageGet("statart") || "spieler";
+  const zeigeRunde = () => {
+    const p = pokal(), rs = runden(p), r = rs[+rSel.value];
+    $("#pokLeg").innerHTML = "";
+    if (!r) { $("#rundeTitel").textContent = "Aktuelle Runde"; $("#rundeBox").innerHTML = '<div class="leer">Die Runden dieses Wettbewerbs kommen mit dem nächsten Export der Mod.</div>'; return; }
+    $("#rundeTitel").textContent = r.name || r.stufe || "Runde";
+    if (Array.isArray(r.tabelle) && r.tabelle.length > 1) {
+      const z = r.tabelle;
+      sortTabelle($("#rundeBox"), [
         { t: "#", z: true, wert: x => num(feld(x, "TablePosition", "Position")) || z.indexOf(x) + 1, zeige: x => { const g = String(x.LeagueTableColorGroupId ?? ""); return `${ZONEN_POKAL[g] ? `<span class="zone z${g}" title="${ZONEN_POKAL[g]}"></span>` : ""}${num(feld(x, "TablePosition", "Position")) || z.indexOf(x) + 1}`; } },
-        { t: "Verein", wert: x => nm(x.Team), zeige: x => `${wappen((x.Team || {}).uid)}<span class="${istMensch(nm(x.Team), (x.Team || {}).uid) ? "mgrrot" : ""}">${esc(nm(x.Team))}</span>` },
+        { t: "Verein", wert: x => nm(x.Team), zeige: x => { const m = mgrVonVerein(nm(x.Team)); return `${wappen((x.Team || {}).uid)}${m ? `<span class="mgrrot">${esc(nm(x.Team))}</span> <span class="klein">(${esc(m.name)})</span>` : esc(nm(x.Team))}`; } },
         { t: "Sp", z: true, wert: x => num(feld(x, "LeagueGamesPlayed")) }, { t: "S", z: true, wert: x => num(feld(x, "LeagueGamesWon")) },
         { t: "U", z: true, wert: x => num(feld(x, "LeagueGamesDrawn")) }, { t: "N", z: true, wert: x => num(feld(x, "LeagueGamesLost")) },
         { t: "Tore", z: true, wert: x => feld(x, "LeagueGoalsForAgainst") ?? "" }, { t: "Diff", z: true, wert: x => num(feld(x, "LeagueGoalDifference")) },
         { t: "Pkt", z: true, wert: x => num(feld(x, "LeaguePoints")), zeige: x => `<b>${esc(feld(x, "LeaguePoints") ?? "")}</b>` },
-      ], z);
-    });
+      ], z, { klasse: x => mgrVonVerein(nm(x.Team)) ? "mensch" : "" });
+      const da = [...new Set(z.map(x => String(x.LeagueTableColorGroupId ?? "")))].filter(g => ZONEN_POKAL[g]).sort((x, y) => +x - +y);
+      $("#pokLeg").innerHTML = da.length ? `<div class="zonenleg">${da.map(g => `<span><i class="zone z${g}"></i>${ZONEN_POKAL[g]}</span>`).join("")}</div>` : "";
+    } else {
+      $("#rundeBox").innerHTML = r.paarungen.map(t => {
+        const h = teamName(t.HomeTeam), g = teamName(t.AwayTeam), hu = teamUid(t.HomeTeam), gu = teamUid(t.AwayTeam);
+        const hs = t.HomeScore, as = t.AwayScore, gesp = hs != null && hs !== "" && +hs >= 0 && as != null && as !== "" && +as >= 0;
+        const agg = String(t.DisplayAggregateScore) === "True" && t.AggregateHomeScore != null && t.AggregateHomeScore !== "" ? ` <span class="klein">(${esc(t.AggregateHomeScore)}:${esc(t.AggregateAwayScore)})</span>` : "";
+        return `<div class="erg"><span class="t r${istMensch(h, hu) ? " mgrrot" : ""}">${esc(h)}${wappen(hu).replace("margin-right:7px", "")}</span><span class="s">${gesp ? esc(hs + ":" + as) : "–:–"}</span><span class="t${istMensch(g, gu) ? " mgrrot" : ""}">${wappen(gu)}${esc(g)}${agg}</span></div>`;
+      }).join("");
+    }
   };
-  sel.onchange = zeige; zeige();
+  const zeigeStat = () => {
+    const p = pokal(); const rs = runden(p); const tab = rs.find(r => Array.isArray(r.tabelle) && r.tabelle.length > 1);
+    const vereine = M.filter(m => m.v && spielt(p, m.v)).map(m => m.v);
+    el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt()));
+    $("#pokStat").innerHTML = statistiken({ idx: p.idx, name: p.name, tabelle: tab ? tab.tabelle : [], _vereine: vereine }, statArt());
+  };
+  // Spieltage des Wettbewerbs aus den Spielen der Manager-Teams (gleiche Runde bzw. Termine innerhalb von 3 Tagen)
+  const zeigeSpieltag = () => {
+    const p = pokal();
+    const sp = [...new Map(SPIELE.filter(x => x.wettbewerb === p.name).map(x => [x.heim + "|" + x.gast + "|" + (x.t || 0), x])).values()].sort((a, b) => a.t - b.t);
+    const tage = []; sp.forEach(x => { const l = tage[tage.length - 1]; if (l && ((x.runde && x.runde === l.runde && x.t - l.start <= 3) || (!x.runde && x.t - l.start <= 3))) l.spiele.push(x); else tage.push({ runde: x.runde, start: x.t, spiele: [x] }); });
+    const st = $("#pokStSel");
+    if (!tage.length) { st.innerHTML = ""; $("#pokSpiele").innerHTML = '<div class="leer">Noch keine Spiele der Manager-Teams in diesem Wettbewerb.</div>'; return; }
+    const naechster = Math.max(0, tage.findIndex(t => t.spiele.some(x => !x.gespielt)));
+    st.innerHTML = tage.map((t, i) => `<option value="${i}">${esc(t.runde || (i + 1) + ". Spieltag")} · ${esc(kurzDatum(t.spiele[0]))}${i === naechster && t.spiele.some(x => !x.gespielt) ? " (nächster)" : ""}</option>`).join("");
+    st.dataset.sortiert = String(st.options.length);   // chronologisch lassen
+    st.value = String(naechster);
+    const zeichne = () => { $("#pokSpiele").innerHTML = tage[+st.value].spiele.map(x => ergZeile(x)).join("") + '<div class="klein" style="margin-top:8px">Spiele der Manager-Teams</div>'; };
+    st.onchange = zeichne; zeichne();
+  };
+  const zeigeAlles = () => {
+    sessionStorageSet("pokal", sel.value);
+    const p = pokal(), rs = runden(p);
+    $("#pokInfo").innerHTML = (BILD("ligen", p.uid) ? `<img src="${BILD("ligen", p.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + esc([p.nation || p.kontinent || "", p.jahr ? "Saison " + saisonText(p.jahr) : ""].filter(Boolean).join(" · "));
+    // aktuelle Runde: die von FM gemeldete, sonst die letzte mit Daten
+    let ak = rs.findIndex(r => r === p.aktuell || (p.runde_aktuell && (r.stufe === p.runde_aktuell || r.name === p.runde_aktuell)));
+    if (ak < 0) ak = rs.length - 1;
+    rSel.innerHTML = rs.map((r, i) => `<option value="${i}">${esc(r.name || r.stufe || "Runde " + (i + 1))}</option>`).join("");
+    rSel.dataset.sortiert = String(rSel.options.length); rSel.value = String(Math.max(0, ak)); rSel.style.display = rs.length > 1 ? "" : "none";
+    zeigeRunde(); zeigeStat(); zeigeSpieltag();
+    $("#pokHist").innerHTML = Array.isArray(p.historie) && p.historie.length ? generischeTabelle(p.historie, 10) : '<div class="leer">Keine Historie vorhanden.</div>';
+  };
+  el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
+  sel.onchange = zeigeAlles; rSel.onchange = zeigeRunde; zeigeAlles();
 }
 // Zonen in Pokal-Ligaphasen (FMs Farbgruppen): 1 = direkt weiter, 2 = Playoffs, 9 = ausgeschieden; Rest neutral
 const ZONEN_POKAL = { "1": "Direkt im Achtelfinale", "2": "Playoffs", "3": "Weiter", "9": "Ausgeschieden" };
@@ -1264,7 +1288,7 @@ function statistiken(l, art) {
       <div>${block("Tordifferenz", m(t => t.tf - t.tg), w => (w > 0 ? "+" : "") + w)}${block("Siege", m(t => t.w), w => w)}${block("Unentschieden", m(t => t.d), w => w)}${block("Niederlagen (wenigste)", m(t => t.n), w => w, true)}</div></div>`;
   }
   // Spieler: alle Spieler der Manager-Teams in dieser Liga (Saison, alle Wettbewerbe)
-  const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
+  const vereine = l._vereine || M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name)).map(m => m.v);
   const sp = vereine.flatMap(v => (v.spieler || []).filter(s => s.name).map(s => ({ s, verein: v })));
   // nur die Ligazeile aus FMs Saisonwerten je Wettbewerb
   const ligaZeile = s => (Array.isArray(s.stats_wb) ? s.stats_wb : []).find(r => r && r.wettbewerb && (r.wettbewerb.idx === l.idx || nm(r.wettbewerb) === l.name));
@@ -1274,7 +1298,7 @@ function statistiken(l, art) {
   const note = sp.filter(x => lw(x.s, "Appearances") >= 3).map(x => ({ name: x.s.name, bild: kopf(x.s.uid) + wappen(x.verein.uid), w: lw(x.s, "AverageRating", "Rating") })).filter(x => x.w > 0);
   const zahl = w => Math.round(w), dez = w => w.toFixed(2);
   if (!vereine.length) return '<div class="leer">In dieser Liga gibt es keinen Manager-Verein – Spielerstatistiken gibt es nur für Manager-Teams.</div>';
-  return `<div class="klein" style="margin:-4px 0 10px">Spieler der Manager-Teams · nur Ligaspiele dieser Saison</div><div class="statspalten"><div>${block("Tore", f("Goals"), zahl)}${block("Vorlagen", f("Assists"), zahl)}${block("Expected Goals", f("ExpectedGoals"), dez)}${block("Expected Assists", f("ExpectedAssists"), dez)}${block("Gelbe Karten", f("YellowCards"), zahl)}</div>
+  return `<div class="klein" style="margin:-4px 0 10px">Spieler der Manager-Teams · ${l._vereine ? "nur Spiele in diesem Wettbewerb" : "nur Ligaspiele dieser Saison"}</div><div class="statspalten"><div>${block("Tore", f("Goals"), zahl)}${block("Vorlagen", f("Assists"), zahl)}${block("Expected Goals", f("ExpectedGoals"), dez)}${block("Expected Assists", f("ExpectedAssists"), dez)}${block("Gelbe Karten", f("YellowCards"), zahl)}</div>
     <div>${block("Notenschnitt (ab 3 Spielen)", note, dez)}${block("Spieler des Spiels", f("PlayerOfTheMatchAwards"), zahl)}${block("Dribblings", f("DribblesMade"), zahl)}${block("Tacklings", f("TackleCompleted"), zahl)}${block("Ohne Gegentor", f("CleanSheets"), zahl)}</div></div>`;
 }
 // FMs Farbgruppen der Tabellenzeilen (LeagueTableColorGroupId)
