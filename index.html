@@ -350,7 +350,7 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .pk-raenge{align-self:flex-end;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:13px;color:var(--mute)}
 .pk-raenge b{font-family:var(--schmal);font-size:19px;color:var(--text);margin-right:3px}
 .pk-raenge small{font-size:12px;opacity:.8}
-.pk-radarbox{margin-top:18px}
+.pk-radarbox{margin-top:46px}
 .pk-radarbox h3{margin:0 0 4px;font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--linie)}
 .pk-radar{width:100%;max-width:320px;display:block;margin:4px auto 0;overflow:visible}
 .pk-radar .ring{fill:none;stroke:rgba(255,255,255,.08);stroke-width:.6}
@@ -620,7 +620,7 @@ function feldSvg(s) {
 }
 function fussBalken(t) {
   const s = String(t || "").toLowerCase();
-  const n = /sehr stark/.test(s) ? 5 : /ziemlich stark|recht stark|stark/.test(s) ? 4 : /ordentlich|mittel|recht gut|vernünftig|gut/.test(s) ? 3 : /sehr schwach/.test(s) ? 1 : /schwach/.test(s) ? 2 : 0;
+  const n = /sehr stark/.test(s) ? 5 : /ziemlich stark|recht stark|stark/.test(s) ? 4 : /ordentlich|mittel|durchschnitt|recht gut|vernünftig|gut/.test(s) ? 3 : /sehr schwach/.test(s) ? 1 : /schwach/.test(s) ? 2 : 0;
   return `<span class="fuss">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "an" : ""}"></i>`).join("")}</span>`;
 }
 
