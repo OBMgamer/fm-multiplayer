@@ -441,6 +441,10 @@ body{padding-bottom:44px}
 .ticker-dc{flex:none;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 16px;background:#5865f2;color:#fff!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-decoration:none;position:relative;z-index:1}
 .ticker-dc::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:40px;background:linear-gradient(to right,rgba(13,15,20,0),rgb(13,15,20));pointer-events:none}
 .ticker-dc:hover{background:#4752c4}
+
+.tk-tafel{display:inline-flex;align-items:center;gap:6px;margin-left:10px;background:#0c0d10;border-radius:4px;padding:2px 8px 2px 6px;font-size:10.5px;color:#9a9aa6;letter-spacing:.6px}
+.tk-tafel b{font-family:"Consolas","Courier New",monospace;font-size:16px;color:#f2c74d;letter-spacing:2px;text-shadow:0 0 6px rgba(242,199,77,.55)}
+.tk-tafel::before{content:"";width:7px;height:7px;border-radius:50%;background:#3fcf8e;box-shadow:0 0 6px #3fcf8e}
 </style>
 </head>
 <body>
@@ -453,7 +457,7 @@ body{padding-bottom:44px}
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
-<div id="ticker" class="ticker" aria-label="Laufband"><div class="ticker-lauf" id="tickerLauf"></div><a class="ticker-dc" id="tickerDc" target="_blank" rel="noopener">Discord</a></div>
+<div id="ticker" class="ticker" aria-label="Laufband"><div class="ticker-lauf" id="tickerLauf"></div><a class="ticker-dc" id="tickerDc" target="_blank" rel="noopener">Discord<span class="tk-tafel" id="tickerTafel" hidden><b id="tickerOnline">00</b>online</span></a></div>
 <script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
 <script>
 "use strict";
@@ -610,6 +614,16 @@ const SEITEN = [
 // ---------------------------------------------------------------- Laufband (wie die Liveticker-Mod)
 const DISCORD_LINK = "https://discord.gg/3vUkMdCseK";
 let tickerSig = "";
+// Anzeigetafel im Discord-Knopf: wie viele gerade online sind (Discord liefert das über den Einladungslink, ohne Widget)
+async function discordOnline() {
+  try {
+    const code = DISCORD_LINK.split("/").pop();
+    const j = await (await fetch(`https://discord.com/api/v9/invites/${code}?with_counts=true`)).json();
+    const n = j && j.approximate_presence_count;
+    if (n > 0) { $("#tickerOnline").textContent = String(n).padStart(2, "0"); $("#tickerTafel").hidden = false; $("#tickerDc").title = `${n} von ${j.approximate_member_count} Mitgliedern online`; }
+  } catch (e) { /* ohne Zahl weiter */ }
+}
+setTimeout(discordOnline, 1500); setInterval(discordOnline, 120000);
 function tickerBauen() {
   const lauf = $("#tickerLauf"); if (!lauf || !D) return;
   $("#tickerDc").href = DISCORD_LINK;
@@ -642,7 +656,7 @@ function tickerBauen() {
   const sig = html.length + "|" + (html.match(/<img/g) || []).length;
   if (sig === tickerSig) return; tickerSig = sig;
   lauf.innerHTML = `<div class="tk-block">${html}</div><div class="tk-block" aria-hidden="true">${html}</div>`;
-  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(20, b.offsetWidth / 70) + "s"; });
+  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(15, b.offsetWidth / 150) + "s"; });
 }
 function zeige(hash) {
   try { tickerBauen(); } catch (e) { console.warn("Ticker", e); }
