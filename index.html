@@ -397,6 +397,20 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 
 .pokzeile{padding:10px 0;border-bottom:1px solid var(--linie);display:flex;flex-direction:column;gap:4px}
 .pokzeile .chip{margin-right:4px}
+
+.weg{padding:3px 0 3px 4px;font-size:13.5px}.weg .klein{display:inline-block;min-width:110px}
+.weg b{margin-left:6px;font-family:var(--schmal)}.weg b.ergS{color:var(--gut)}.weg b.ergN{color:var(--schlecht)}
+.baum{display:flex;gap:18px;overflow-x:auto;padding-bottom:6px}
+.baumspalte{flex:1 0 210px;display:flex;flex-direction:column}
+.baumkopf{font-family:var(--schmal);font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+.baumties{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.baumtie{border:1px solid var(--linie);border-radius:6px;background:rgba(255,255,255,.03);font-size:13px}
+.baumtie>div{display:flex;align-items:center;gap:4px;padding:5px 8px}
+.baumtie>div+div{border-top:1px solid var(--linie)}
+.baumtie span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.baumtie b{font-family:var(--schmal);min-width:16px;text-align:right}
+.baumtie .sieg{font-weight:700}.baumtie .raus{opacity:.5}
+.baumtie.leer2>div{color:var(--mute);justify-content:center}
 </style>
 </head>
 <body>
@@ -1165,6 +1179,7 @@ function seitePokale(el) {
       <div class="karte statkarte"><div class="ddkopf"><h2>Statistiken</h2><div class="statumschalter"><button data-art="spieler">Spieler</button><button data-art="teams">Mannschaften</button></div></div><div id="pokStat"></div></div>
     </div>
     <div class="karte" style="margin-bottom:16px"><div class="ddkopf"><h2>Spieltag</h2><select id="pokStSel"></select></div><div id="pokSpiele"></div></div>
+    <div class="karte" id="baumKarte" style="margin-bottom:16px"><h2>Turnierbaum</h2><div id="pokBaum"></div></div>
     <div class="karte"><h2>Letzte Sieger</h2><div id="pokHist"></div></div>`;
   const sel = $("#pokSel"), rSel = $("#rundeSel");
   const merk = sessionStorageGet("pokal"); if (merk && pk.some(p => p.name === merk)) sel.value = merk;
@@ -1179,7 +1194,18 @@ function seitePokale(el) {
   const runden = p => { const ok = r => r && ((Array.isArray(r.tabelle) && r.tabelle.length > 1) || (Array.isArray(r.paarungen) && r.paarungen.length) || (Array.isArray(r.spiele) && r.spiele.length));
     let rs = (p.runden || []).filter(ok); if (!rs.length && ok(p.aktuell)) rs.push(p.aktuell);
     if (!rs.length) {   // aus dem Spielplan: je Runde (FMs Rundenname) die Spiele, Liga-/Gruppenphase als selbst gerechnete Tabelle
-      const nachRunde = new Map(); planVon(p).forEach(x => { const k = x.runde || "Spiele"; if (!nachRunde.has(k)) nachRunde.set(k, []); nachRunde.get(k).push(x); });
+      const nachRunde = new Map(), plan = planVon(p);
+      if (plan.some(x => x.runde)) plan.forEach(x => { const k = x.runde || "Spiele"; if (!nachRunde.has(k)) nachRunde.set(k, []); nachRunde.get(k).push(x); });
+      else {   // keine Rundennamen: neue Runde, sobald ein Team schon Hin- und Rückspiel hatte oder sein letztes Spiel der Runde >10 Tage her ist
+        let akt = null, n = 0;
+        plan.forEach(x => {
+          const frueher = akt ? akt.spiele.filter(y => [y.heim, y.gast].some(t => t === x.heim || t === x.gast)) : [];
+          if (!akt || frueher.length >= 2 || (frueher.length === 1 && x.t - frueher[0].t > 10)) { akt = { spiele: [], nr: ++n }; nachRunde.set("#" + n, akt.spiele); }
+          akt.spiele.push(x);
+        });
+        const namen = { 2: "Finale", 4: "Halbfinale", 8: "Viertelfinale", 16: "Achtelfinale" };
+        [...nachRunde.entries()].forEach(([k, sp], i) => { const tn = new Set(sp.flatMap(x => [x.heim, x.gast])).size; const neu = namen[tn] || (i + 1) + ". Runde"; nachRunde.delete(k); nachRunde.set(nachRunde.has(neu) ? neu + " (" + (i + 1) + ")" : neu, sp); });
+      }
       rs = [...nachRunde.entries()].map(([name, spiele]) => {
         const teams = new Set(spiele.flatMap(x => [x.heim, x.gast])), mehrfach = spiele.length > teams.size / 2 * 2.5;
         return /liga|gruppe|league|group/i.test(name) || mehrfach ? { name, tabelle: tabelleAus(spiele), spiele } : { name, spiele };
@@ -1188,6 +1214,49 @@ function seitePokale(el) {
     return rs; };
   const teamName = t => nm(t && (t.Team || t)) || "", teamUid = t => { const x = t && (t.Team || t); return (x && x.uid) || TEAMUID[teamName(t)] || 0; };
   const statArt = () => sessionStorageGet("statart") || "spieler";
+  // Paarungen einer K.-o.-Runde: Hin- und Rückspiel zusammen, Sieger nach Gesamtergebnis (bei Gleichstand: wer in der nächsten Runde steht)
+  const paare = (r, naechste) => {
+    const m = new Map();
+    (r.spiele || []).forEach(x => { const k = [x.heim, x.gast].sort().join("|"); const t = m.get(k) || { a: x.heim, au: x.heim_uid, b: x.gast, bu: x.gast_uid, ga: 0, gb: 0, spiele: [] };
+      t.spiele.push(x); if (x.gespielt) { if (x.heim === t.a) { t.ga += x.ht; t.gb += x.at; } else { t.ga += x.at; t.gb += x.ht; } } m.set(k, t); });
+    const weiter = new Set(naechste ? (naechste.spiele || []).flatMap(x => [x.heim, x.gast]) : []);
+    return [...m.values()].map(t => { const fertig = t.spiele.every(x => x.gespielt);
+      t.sieger = weiter.has(t.a) ? t.a : weiter.has(t.b) ? t.b : fertig ? (t.ga > t.gb ? t.a : t.gb > t.ga ? t.b : null) : null; t.fertig = fertig; return t; });
+  };
+  const managerWege = p => {
+    const rs = runden(p).filter(r => !r.tabelle);
+    const zeilen = M.filter(m => m.v && spielt(p, m.v)).map(m => {
+      const v = m.v; let status = "", schritte = [];
+      rs.forEach((r, i) => { const t = paare(r, rs[i + 1]).find(t => t.a === v.name || t.b === v.name); if (!t) return;
+        const geg = t.a === v.name ? t.b : t.a, gu = t.a === v.name ? t.bu : t.au, eig = t.a === v.name ? t.ga : t.gb, fr = t.a === v.name ? t.gb : t.ga;
+        const erg = t.spiele.some(x => x.gespielt) ? `${eig}:${fr}` : "–:–";
+        const kl = t.sieger === v.name ? "S" : t.sieger ? "N" : "";
+        schritte.push(`<div class="weg"><span class="klein">${esc(r.name)}</span> ${wappen(gu)}<span class="${istMensch(geg, gu) ? "duell" : ""}">${esc(geg)}</span> <b class="${kl ? "erg" + kl : ""}">${erg}</b></div>`);
+        if (t.sieger && t.sieger !== v.name) status = `<span class="chip status">ausgeschieden · ${esc(r.name)}</span>`;
+        else if (!t.sieger) status = `<span class="chip ak">dabei · ${esc(r.name)}</span>`;
+        else if (!status) status = `<span class="chip ak">weiter</span>`; });
+      return { v, m, status, schritte, raus: status.includes("ausgeschieden") };
+    }).sort((a, b) => a.raus - b.raus || a.v.name.localeCompare(b.v.name));
+    return zeilen.length ? zeilen.map(z => `<div class="pokzeile"><div>${wappen(z.v.uid)}<b>${esc(z.v.name)}</b> <span class="klein">${esc(z.m.name)}</span> ${z.status}</div>${z.schritte.join("")}</div>`).join("")
+      : '<div class="leer">Kein Manager-Verein spielt in diesem Wettbewerb.</div>';
+  };
+  // Turnierbaum: K.-o.-Runden ab dem Achtelfinale (bzw. ab der Runde mit höchstens 16 Paarungen), spätere Runden als Platzhalter
+  const zeigeBaum = () => {
+    const p = pokal(), ko = runden(p).filter(r => !r.tabelle && Array.isArray(r.spiele));
+    if (!ko.length) { $("#baumKarte").style.display = "none"; return; }
+    $("#baumKarte").style.display = "";
+    const alle = ko.map((r, i) => ({ name: r.name, ties: paare(r, ko[i + 1]) }));
+    // Baum erst ab dem Achtelfinale (8 Paarungen); Qualifikations-/Frührunden stehen im Spieltag und in der Rundenwahl
+    const start = alle.findIndex((r, i) => /achtel|viertel|halb|finale|final/i.test(r.name) || (r.ties.length <= 8 && alle.slice(i).every((x, j) => j === 0 || x.ties.length <= alle[i + j - 1].ties.length)));
+    if (start < 0) { $("#pokBaum").innerHTML = `<div class="leer">Der Turnierbaum erscheint, sobald das Achtelfinale feststeht.</div>`; return; }
+    const spalten = alle.slice(start);
+    let n = spalten[spalten.length - 1].ties.length;
+    const namen = { 4: "Viertelfinale", 2: "Halbfinale", 1: "Finale" };
+    while (n > 1) { n = Math.ceil(n / 2); spalten.push({ name: namen[n] || "Runde", ties: Array.from({ length: n }, () => null) }); }
+    const box = t => t ? `<div class="baumtie">${[[t.a, t.au, t.ga], [t.b, t.bu, t.gb]].map(([nme, u, g]) => `<div class="${t.sieger === nme ? "sieg" : t.sieger ? "raus" : ""}${istMensch(nme, u) ? " mgrrot" : ""}">${wappen(u)}<span>${esc(nme)}</span><b>${t.spiele.some(x => x.gespielt) ? g : ""}</b></div>`).join("")}</div>`
+      : `<div class="baumtie leer2"><div>–</div><div>–</div></div>`;
+    $("#pokBaum").innerHTML = `${start > 0 ? `<div class="klein" style="margin:-4px 0 10px">Frühere Runden (${alle.slice(0, start).map(r => esc(r.name)).join(", ")}) über die Rundenauswahl oben</div>` : ""}<div class="baum">${spalten.map(sp => `<div class="baumspalte"><div class="baumkopf">${esc(sp.name)}</div><div class="baumties">${sp.ties.map(box).join("")}</div></div>`).join("")}</div>`;
+  };
   const zeigeRunde = () => {
     const p = pokal(), rs = runden(p), r = rs[+rSel.value];
     $("#pokLeg").innerHTML = "";
@@ -1206,7 +1275,8 @@ function seitePokale(el) {
       const da = [...new Set(z.map(x => String(x.LeagueTableColorGroupId ?? "")))].filter(g => ZONEN_POKAL[g]).sort((x, y) => +x - +y);
       $("#pokLeg").innerHTML = da.length ? `<div class="zonenleg">${da.map(g => `<span><i class="zone z${g}"></i>${ZONEN_POKAL[g]}</span>`).join("")}</div>` : "";
     } else if (!Array.isArray(r.paarungen) && Array.isArray(r.spiele)) {
-      $("#rundeBox").innerHTML = r.spiele.map(x => ergZeile(x, false)).join("");
+      $("#rundeTitel").textContent = "Manager im Wettbewerb";
+      $("#rundeBox").innerHTML = managerWege(pokal());
     } else {
       $("#rundeBox").innerHTML = r.paarungen.map(t => {
         const h = teamName(t.HomeTeam), g = teamName(t.AwayTeam), hu = teamUid(t.HomeTeam), gu = teamUid(t.AwayTeam);
@@ -1226,11 +1296,23 @@ function seitePokale(el) {
   const zeigeSpieltag = () => {
     const p = pokal();
     const sp = planVon(p), komplett = Array.isArray(p.spielplan) && p.spielplan.length > 0;
-    const tage = []; sp.forEach(x => { const l = tage[tage.length - 1]; if (l && ((x.runde && x.runde === l.runde && x.t - l.start <= 3) || (!x.runde && x.t - l.start <= 3))) l.spiele.push(x); else tage.push({ runde: x.runde, start: x.t, spiele: [x] }); });
+    // Rundenname je Spiel (FMs Name oder aus der Rundenerkennung), dann Spieltage = Termine einer Runde innerhalb von 3 Tagen
+    const rundeVon = new Map(); runden(p).forEach(r => (r.spiele || []).forEach(x => rundeVon.set(x.heim + "|" + x.gast + "|" + x.t, r.name)));
+    const tage = []; sp.forEach(x => { const rn = x.runde || rundeVon.get(x.heim + "|" + x.gast + "|" + x.t) || ""; const l = tage[tage.length - 1];
+      if (l && l.runde === rn && x.t - l.start <= 3) l.spiele.push(x); else tage.push({ runde: rn, start: x.t, spiele: [x] }); });
+    // Hin-/Rückspiel kennzeichnen, wenn eine Runde zwei Termine hat
+    // Termine einer Runde: spielen dieselben Teams nochmal -> Hin-/Rückspiel (bzw. Spieltage), sonst Nachholspiele
+    const teamsVon = t => new Set(t.spiele.flatMap(x => [x.heim, x.gast]));
+    tage.forEach(t => { const gleich = tage.filter(u => u.runde && u.runde === t.runde); if (gleich.length < 2) return;
+      const i = gleich.indexOf(t); if (i === 0) return;
+      const vorher = new Set(gleich.slice(0, i).flatMap(u => [...teamsVon(u)])); const wieder = [...teamsVon(t)].some(n => vorher.has(n));
+      if (!wieder) { t.zusatz = "Nachholspiele"; return; }
+      const runden2 = gleich.filter((u, j) => j === 0 || [...teamsVon(u)].some(n => new Set(gleich.slice(0, j).flatMap(w => [...teamsVon(w)])).has(n)));
+      if (runden2.length === 2) { runden2[0].zusatz = "Hinspiel"; runden2[1].zusatz = "Rückspiel"; } else t.zusatz = (runden2.indexOf(t) + 1) + ". Spieltag"; });
     const st = $("#pokStSel");
     if (!tage.length) { st.innerHTML = ""; $("#pokSpiele").innerHTML = '<div class="leer">Noch keine Spiele der Manager-Teams in diesem Wettbewerb.</div>'; return; }
     const naechster = Math.max(0, tage.findIndex(t => t.spiele.some(x => !x.gespielt)));
-    st.innerHTML = tage.map((t, i) => `<option value="${i}">${esc(t.runde || (i + 1) + ". Spieltag")} · ${esc(kurzDatum(t.spiele[0]))}${i === naechster && t.spiele.some(x => !x.gespielt) ? " (nächster)" : ""}</option>`).join("");
+    st.innerHTML = tage.map((t, i) => `<option value="${i}">${esc([t.runde || (i + 1) + ". Spieltag", t.zusatz].filter(Boolean).join(" · "))} · ${esc(kurzDatum(t.spiele[0]))}${i === naechster && t.spiele.some(x => !x.gespielt) ? " (nächster)" : ""}</option>`).join("");
     st.dataset.sortiert = String(st.options.length);   // chronologisch lassen
     st.value = String(naechster);
     const zeichne = () => { $("#pokSpiele").innerHTML = tage[+st.value].spiele.map(x => ergZeile(x)).join("") + (komplett ? "" : '<div class="klein" style="margin-top:8px">Bisher nur Spiele der Manager-Teams – alle Spiele kommen mit dem nächsten Export der Mod.</div>'); };
@@ -1245,8 +1327,8 @@ function seitePokale(el) {
     if (ak < 0) ak = rs.findIndex(r => Array.isArray(r.spiele) && r.spiele.some(x => !x.gespielt));
     if (ak < 0) ak = rs.length - 1;
     rSel.innerHTML = rs.map((r, i) => `<option value="${i}">${esc(r.name || r.stufe || "Runde " + (i + 1))}</option>`).join("");
-    rSel.dataset.sortiert = String(rSel.options.length); rSel.value = String(Math.max(0, ak)); rSel.style.display = rs.length > 1 ? "" : "none";
-    zeigeRunde(); zeigeStat(); zeigeSpieltag();
+    rSel.dataset.sortiert = String(rSel.options.length); rSel.value = String(Math.max(0, ak)); rSel.style.display = rs.length > 1 && rs.some(r => r.tabelle) ? "" : "none";
+    zeigeRunde(); zeigeStat(); zeigeSpieltag(); zeigeBaum();
     $("#pokHist").innerHTML = Array.isArray(p.historie) && p.historie.length ? generischeTabelle(p.historie, 10) : '<div class="leer">Keine Historie vorhanden.</div>';
   };
   el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
