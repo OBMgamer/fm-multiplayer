@@ -408,9 +408,11 @@ function geld(x) {
 function euro(v, kurz = true) {
   if (!isFinite(v)) return "–";
   const a = Math.abs(v), vz = v < 0 ? "-" : "";
-  if (kurz && a >= 1e9) return vz + (a / 1e9).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Mrd. €";
-  if (kurz && a >= 1e6) return vz + (a / 1e6).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Mio. €";   // wie FM: bis 2 Nachkommastellen
-  if (kurz && a >= 1e4) return vz + (a / 1e3).toLocaleString("de-DE", { maximumFractionDigits: a >= 1e5 ? 0 : 2 }) + " Tsd. €";
+  if (kurz && a >= 1e9) return vz + (Math.floor(a / 1e7) / 100).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Mrd. €";
+  // wie FM: bis 2 Nachkommastellen, abgeschnitten statt gerundet (13.698.418 -> 13,69)
+  const ab = (x, n) => Math.floor(x * 10 ** n + 1e-9) / 10 ** n;
+  if (kurz && a >= 1e6) return vz + ab(a / 1e6, 2).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Mio. €";
+  if (kurz && a >= 1e4) return vz + ab(a / 1e3, a >= 1e5 ? 0 : 2).toLocaleString("de-DE", { maximumFractionDigits: 2 }) + " Tsd. €";
   return vz + Math.round(a).toLocaleString("de-DE") + " €";
 }
 const geldText = x => x == null || x === "" ? "–" : (/^-?\d+(\.\d+)?$/.test(String(x).trim()) ? euro(+x) : String(x));
