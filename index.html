@@ -350,7 +350,7 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .pk-raenge{align-self:flex-end;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:13px;color:var(--mute)}
 .pk-raenge b{font-family:var(--schmal);font-size:19px;color:var(--text);margin-right:3px}
 .pk-raenge small{font-size:12px;opacity:.8}
-.pk-radarbox{margin-top:46px}
+.pk-radarbox{margin-top:18px}
 .pk-radarbox h3{margin:0 0 4px;font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--linie)}
 .pk-radar{width:100%;max-width:320px;display:block;margin:4px auto 0;overflow:visible}
 .pk-radar .ring{fill:none;stroke:rgba(255,255,255,.08);stroke-width:.6}
@@ -634,13 +634,13 @@ const PROFIL_ACHSEN = {
 };
 const achsenWerte = (a, achsen) => achsen.map(([, keys]) => { const w = keys.map(k => attrZahl(a[k])).filter(x => !isNaN(x)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : 0; });
 function radarSvg(achsen, werte, vergleich) {
-  const n = achsen.length, R = 74, cx = 110, cy = 96;
+  const n = achsen.length, R = 74, cx = 110, cy = 112;
   const punkt = (i, w) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * w / 20, cy + Math.sin(a) * R * w / 20]; };
   const poly = ws => ws.map((w, i) => punkt(i, w).map(x => x.toFixed(1)).join(",")).join(" ");
   const ringe = [5, 10, 15, 20].map(r => `<polygon class="ring" points="${poly(Array(n).fill(r))}"/>`).join("");
   const speichen = achsen.map((_, i) => { const [x, y] = punkt(i, 20); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("");
   const label = achsen.map(([t], i) => { const [x, y] = punkt(i, 24.5); return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${Math.abs(x - cx) < 4 ? "middle" : x < cx ? "end" : "start"}">${t} <tspan>${werte[i] ? werte[i].toFixed(0) : "–"}</tspan></text>`; }).join("");
-  return `<svg class="pk-radar" viewBox="0 0 220 196">${ringe}${speichen}${vergleich ? `<polygon class="kader" points="${poly(vergleich)}"/>` : ""}<polygon class="spieler" points="${poly(werte)}"/>${label}</svg>`;
+  return `<svg class="pk-radar" viewBox="0 0 220 212">${ringe}${speichen}${vergleich ? `<polygon class="kader" points="${poly(vergleich)}"/>` : ""}<polygon class="spieler" points="${poly(werte)}"/>${label}</svg>`;
 }
 /** große Bilder (Kopf 250 px, Wappen 240 px) je Verein nachladen */
 function grossLaden(vuid, fertig) {
