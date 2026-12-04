@@ -413,6 +413,8 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .baumtie.leer2>div{color:var(--mute);justify-content:center}
 
 .erg .sieg2{font-weight:700}
+
+.pokchip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pokchip img{width:16px;height:16px;object-fit:contain}
 </style>
 </head>
 <body>
@@ -1031,7 +1033,8 @@ function seiteUebersicht(el) {
     { t: "Diff", z: true, wert: r => r.diff, zeige: r => isFinite(r.diff) ? `<span style="color:${r.diff > 0 ? "var(--gut)" : r.diff < 0 ? "var(--schlecht)" : "inherit"}">${r.diff > 0 ? "+" : ""}${r.diff}</span>` : "–" },
     { t: "Form", wert: r => r.formPkt, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${r.form.map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
     { t: "Titel", z: true, wert: r => r.titel, zeige: r => st(r.titel) },
-    { t: "Pokale", wert: r => pokaleDabei(r.v).length, zeige: r => pokaleDabei(r.v).map(n => `<span class="chip lnk" data-ziel="pokale/${encodeURIComponent(n)}" title="${esc(n)}">${esc(pokalKurz(n))}</span>`).join(" ") || "–" },
+    { t: "Pokale", wert: r => pokaleDabei(r.v).length, zeige: r => pokaleDabei(r.v).map(n => { const pk = POKALE().find(x => x.name === n); const b = pk && BILD("ligen", pk.uid);
+        return `<span class="chip lnk pokchip" data-ziel="pokale/${encodeURIComponent(n)}" title="${esc(n)}">${b ? `<img src="${b}" alt="">` : ""}${esc(pokalKurz(n))}</span>`; }).join(" ") || "–" },
     { t: "Nächstes Spiel", wert: r => (naechstes(r.v).duell ? "0" : "1") + (naechstes(r.v).name || ""), zeige: r => {
         const n = naechstes(r.v); if (!n.name) return "–";
         const gm = n.duell ? mgrVonVerein(n.name) : null;
@@ -1163,7 +1166,13 @@ function ausgabeDatum(alle, w) {
 // ---------------------------------------------------------------- Duelle
 // ---------------------------------------------------------------- Pokale
 const POKALE = () => (Array.isArray(D.pokale) ? D.pokale : []).filter(p => p && p.name && !/test|freundschaft|friendl|benefiz|charity|wohltät/i.test(p.name));
-const pokalKurz = n => { const t = String(n || ""); const k = { "Champions League": "CL", "Europa League": "EL", "Conference League": "ECL" }; for (const x in k) if (t.includes(x)) return k[x]; return t.replace(/^(UEFA|Coppa|Copa|Coupe|Taça)\s+/i, "").split(/\s+/).slice(0, 2).join(" "); };
+const pokalKurz = n => {
+  const t = String(n || "");
+  const k = [["Champions League", "Champions League"], ["Europa League", "Europa League"], ["Conference League", "Conference League"], ["Super Cup", "UEFA Supercup"],
+    ["DFL-Supercup", "Supercup"], ["Trophée des Champions", "Trophée"], ["Supercoppa", "Supercoppa"], ["Supercopa", "Supercopa"], ["Supertaça", "Supertaça"]];
+  for (const [x, y] of k) if (t.includes(x)) return y;
+  return t.length <= 16 ? t : t.split(/\s+/)[0];
+};
 /** Pokale, in denen der Verein noch ein Spiel angesetzt hat */
 function pokaleDabei(v) {
   if (!v) return [];
