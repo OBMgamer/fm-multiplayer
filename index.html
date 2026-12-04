@@ -1573,6 +1573,32 @@ function seiteFinanzen(el, eingebettet = false) {
   $("#finSel").onchange = zeichne; zeichne();
 }
 /** Tabellenplatz der Manager-Vereine einer Liga über die Exporte einer Saison (Platz 1 oben) */
+/** Vereinsfarben für Linien: Hauptfarbe, bei zu dunkel die Zweitfarbe; ähnliche Farben bekommen einen anderen Ton */
+function vereinsFarben(vereine) {
+  const rgb = t => { const m = String(t || "").match(/([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)/); if (!m) return null; let c = [+m[1], +m[2], +m[3]]; if (c.every(x => x <= 1)) c = c.map(x => x * 255); return c; };
+  const hell = c => (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+  const abstand = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s2 = 0;
+    if (mx !== mn) { const d = mx - mn; s2 = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s2, l]; };
+  const rgbAus = ([h, s2, l]) => { if (!s2) return [l * 255, l * 255, l * 255]; const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    const q = l < .5 ? l * (1 + s2) : l + s2 - l * s2, p = 2 * l - q; return [f(p, q, h + 1 / 3) * 255, f(p, q, h) * 255, f(p, q, h - 1 / 3) * 255]; };
+  // auf dunklem Hintergrund sichtbar machen: Helligkeit mindestens 0.45
+  const sichtbar = c => { let [h, s2, l] = hsl(c); if (hell(c) < 0.45) l = Math.min(0.75, Math.max(l, 0.55)); return rgbAus([h, s2, l]); };
+  const fertig = [];
+  vereine.forEach((v, i) => {
+    const c1 = rgb(v && v.farbe1), c2 = rgb(v && v.farbe2);
+    let kand = [c1, c2].filter(Boolean).map(c => hell(c) < 0.12 ? null : c).filter(Boolean);
+    if (!kand.length) kand = [c1 || c2 || [214, 172, 82]];
+    let c = sichtbar(kand.find(k => fertig.every(f => abstand(sichtbar(k), f) > 70)) || kand[0]);
+    // immer noch zu ähnlich -> Ton schrittweise drehen bzw. heller/dunkler
+    for (let n = 1; n < 12 && fertig.some(f => abstand(c, f) <= 70); n++) {
+      const [h, s2, l] = hsl(c);
+      c = s2 < 0.15 ? rgbAus([h, s2, Math.min(0.92, Math.max(0.45, l + (n % 2 ? -0.12 : 0.12) * Math.ceil(n / 2)))]) : rgbAus([(h + (n % 2 ? 0.06 : -0.06) * Math.ceil(n / 2) + 1) % 1, s2, l]);
+    }
+    fertig.push(c);
+  });
+  return fertig.map(c => `rgb(${c.map(x => Math.round(Math.max(0, Math.min(255, x)))).join(",")})`);
+}
 function platzKurve(el, l, saison) {
   // Spieltage der Saison aus dem Spielplan: jeder Verein spielt einmal pro Spieltag -> letzter Termin je Spieltag
   const planMap = new Map(); (Array.isArray(l.spielplan) ? l.spielplan : []).forEach(x => { if (x && x.heim && x.tag > 0) planMap.set(x.heim + "|" + x.gast, x); });
@@ -1583,11 +1609,11 @@ function platzKurve(el, l, saison) {
   const spieltagAm = t => { let n = 0; for (let i = 1; i < ende.length; i++) if (ende[i] && ende[i] <= t) n = i; return n; };
   const snaps = (H.verlauf || []).filter(sn => sn && (!saison || sn.saison === saison) && sn.tag > 0).sort((a, b) => a.tag - b.tag);
   const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name));
-  const FARBEN = ["#f3d58a", "#b98cff", "#ff5a86", "#3fcf8e", "#5ab0ff", "#ff9f43", "#f472b6", "#2dd4bf", "#e5e7eb", "#facc15"];
+  const farben = vereinsFarben(vereine.map(m => m.v));
   const reihen = vereine.map((m, i) => {
     const proSt = new Map();   // je Spieltag der letzte Export
     snaps.forEach(sn => { const v = (sn.vereine || []).find(y => y.uid === m.v.uid); const st = ende.length > 1 ? spieltagAm(sn.tag) : 0; if (v && v.platz > 0 && v.liga === l.name && st > 0) proSt.set(st, v.platz); });
-    return { name: m.v.name, farbe: FARBEN[i % FARBEN.length], punkte: [...proSt.entries()].sort((a, b) => a[0] - b[0]) };
+    return { name: m.v.name, farbe: farben[i], punkte: [...proSt.entries()].sort((a, b) => a[0] - b[0]) };
   });
   const n = Math.max((Array.isArray(l.tabelle) ? l.tabelle.length : 0) || 18, ...reihen.flatMap(r => r.punkte.map(q => q[1])));
   // echte Pixelbreite statt Skalierung -> Schrift bleibt klein und scharf
