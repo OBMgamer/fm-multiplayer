@@ -1308,12 +1308,13 @@ function seitePokale(el) {
       $("#pokLeg").innerHTML = da.length ? `<div class="zonenleg">${da.map(g => `<span><i class="zone z${g}"></i>${ZONEN_POKAL[g]}</span>`).join("")}</div>` : "";
     } else if (Array.isArray(r.spiele)) {
       const alle = runden(pokal()), ix = alle.indexOf(r);
-      const ties = paare(r, alle[ix + 1]);
-      $("#rundeBox").innerHTML = ties.map(t => {
+      const alleTies = paare(r, alle[ix + 1]);
+      const ties = alleTies.filter(t => istMensch(t.a, t.au) || istMensch(t.b, t.bu));   // links nur Paarungen mit Manager-Beteiligung
+      $("#rundeBox").innerHTML = (ties.length ? "" : `<div class="leer">In dieser Runde ist kein Manager-Verein dabei.</div>`) + ties.map(t => {
         const zwei = t.spiele.length > 1, gesp = t.spiele.some(x => x.gespielt);
         const mitte = gesp ? `${t.ga}:${t.gb}` : (t.spiele[0].anstoss || "–:–");
         return `<div class="erg"><span class="t r${istMensch(t.a, t.au) ? " mgrrot" : ""}${t.sieger === t.a ? " sieg2" : ""}">${esc(t.a)}${wappen(t.au).replace("margin-right:7px", "")}</span><span class="s" title="${esc(t.spiele.map(x => `${x.heim} ${x.gespielt ? x.ht + ":" + x.at : "–:–"} ${x.gast} (${kurzDatum(x)})`).join(" · "))}">${esc(mitte)}</span><span class="t${istMensch(t.b, t.bu) ? " mgrrot" : ""}${t.sieger === t.b ? " sieg2" : ""}">${wappen(t.bu)}${esc(t.b)}${zwei ? ' <span class="klein">(Hin/Rück)</span>' : ""}</span></div>`;
-      }).join("") + `<div class="klein" style="margin-top:8px">${ties.length} Paarungen${ties.some(t => t.spiele.length > 1) ? " · Ergebnis = Gesamtergebnis aus Hin- und Rückspiel" : ""}</div>`;
+      }).join("") + `<div class="klein" style="margin-top:8px">${ties.length} von ${alleTies.length} Paarungen mit Manager-Beteiligung${ties.some(t => t.spiele.length > 1) ? " · Ergebnis = Gesamtergebnis aus Hin- und Rückspiel" : ""} · alle Spiele unten im Spieltag</div>`;
     } else {
       $("#rundeBox").innerHTML = r.paarungen.filter(Boolean).map(t => {
         const h = teamName(t.HomeTeam), g = teamName(t.AwayTeam), hu = teamUid(t.HomeTeam), gu = teamUid(t.AwayTeam);
