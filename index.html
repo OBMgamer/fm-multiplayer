@@ -418,21 +418,21 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 
 .pokchip.raus{opacity:.45;text-decoration:line-through}
 
-.pk{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;margin:18px 0;padding:22px 26px;border-radius:14px;background:#2c2f6e;border:1px solid rgba(255,255,255,.12)}
-.pk-muster{position:absolute;inset:-40px;opacity:.09;transform:rotate(-8deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='56' viewBox='0 0 70 56'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Crect x='10' y='6' width='8' height='16' rx='4'/%3E%3Cpath d='M6 16a8 8 0 0 0 16 0M14 24v6'/%3E%3C/g%3E%3Ctext x='34' y='44' font-family='Arial' font-weight='bold' font-size='11' fill='white'%3EPRESSE%3C/text%3E%3C/svg%3E")}
-.pk>*:not(.pk-muster){position:relative}
-.pk-mikro{width:58px;height:58px;border-radius:50%;background:#5865f2;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
-.pk-text{flex:1;min-width:0}
-.pk-titel{font-family:var(--roemisch,inherit);font-size:22px;color:#fff;letter-spacing:.5px}
-.pk-unter{color:#c9ccf5;margin-top:4px}
-.pk-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#fff;background:rgba(0,0,0,.25);padding:5px 10px;border-radius:20px;white-space:nowrap}
-.pk-live i{width:8px;height:8px;border-radius:50%;background:#ef4444;animation:pkblink 1.6s infinite}
-@keyframes pkblink{50%{opacity:.25}}
-.pk-knopf{background:#fff;color:#3c3f9e!important;font-weight:600;padding:10px 18px;border-radius:10px;white-space:nowrap;text-decoration:none}
-.pk-knopf:hover{background:#e6e8ff}
-.pk-knopf.aus{opacity:.6}
-@media (max-width:700px){.pk{flex-wrap:wrap}.pk-live{order:3}}
-@media (prefers-reduced-motion:reduce){.pk-live i{animation:none}}
+.presse{position:relative;overflow:hidden;display:flex;align-items:center;gap:18px;margin:18px 0;padding:22px 26px;border-radius:14px;background:#2c2f6e;border:1px solid rgba(255,255,255,.12)}
+.presse-muster{position:absolute;inset:-40px;opacity:.09;transform:rotate(-8deg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='56' viewBox='0 0 70 56'%3E%3Cg fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Crect x='10' y='6' width='8' height='16' rx='4'/%3E%3Cpath d='M6 16a8 8 0 0 0 16 0M14 24v6'/%3E%3C/g%3E%3Ctext x='34' y='44' font-family='Arial' font-weight='bold' font-size='11' fill='white'%3EPRESSE%3C/text%3E%3C/svg%3E")}
+.presse>*:not(.presse-muster){position:relative}
+.presse-mikro{width:58px;height:58px;border-radius:50%;background:#5865f2;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.presse-text{flex:1;min-width:0}
+.presse-titel{font-family:var(--roemisch,inherit);font-size:22px;color:#fff;letter-spacing:.5px}
+.presse-unter{color:#c9ccf5;margin-top:4px}
+.presse-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:#fff;background:rgba(0,0,0,.25);padding:5px 10px;border-radius:20px;white-space:nowrap}
+.presse-live i{width:8px;height:8px;border-radius:50%;background:#ef4444;animation:presseblink 1.6s infinite}
+@keyframes presseblink{50%{opacity:.25}}
+.presse-knopf{background:#fff;color:#3c3f9e!important;font-weight:600;padding:10px 18px;border-radius:10px;white-space:nowrap;text-decoration:none}
+.presse-knopf:hover{background:#e6e8ff}
+.presse-knopf.aus{opacity:.6}
+@media (max-width:700px){.presse{flex-wrap:wrap}.presse-live{order:3}}
+@media (prefers-reduced-motion:reduce){.presse-live i{animation:none}}
 </style>
 </head>
 <body>
@@ -995,11 +995,11 @@ const DISCORD_LINK = "";
 const PK_SPRUECHE = ["Sticheleien, Transfergerüchte, Ausreden – alles im Discord.", "Der Schiri war schuld? Erklär's der Presse.", "Fragen zur Aufstellung werden nicht beantwortet. Außer im Discord.", "Wer verliert, muss in die Pressekonferenz."];
 function pressekonferenz() {
   const spruch = PK_SPRUECHE[(D.tag || 0) % PK_SPRUECHE.length];
-  const knopf = DISCORD_LINK ? `<a class="pk-knopf" href="${esc(DISCORD_LINK)}" target="_blank" rel="noopener">Zur Pressekonferenz</a>` : `<span class="pk-knopf aus">Link folgt</span>`;
-  return `<div class="pk"><div class="pk-muster" aria-hidden="true"></div>
-    <div class="pk-mikro" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></div>
-    <div class="pk-text"><div class="pk-titel">Die Pressekonferenz läuft</div><div class="pk-unter">${esc(spruch)}</div></div>
-    <span class="pk-live"><i></i>Live auf Discord</span>${knopf}</div>`;
+  const knopf = DISCORD_LINK ? `<a class="presse-knopf" href="${esc(DISCORD_LINK)}" target="_blank" rel="noopener">Zur Pressekonferenz</a>` : `<span class="presse-knopf aus">Link folgt</span>`;
+  return `<div class="presse"><div class="presse-muster" aria-hidden="true"></div>
+    <div class="presse-mikro" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></div>
+    <div class="presse-text"><div class="presse-titel">Die Pressekonferenz läuft</div><div class="presse-unter">${esc(spruch)}</div></div>
+    <span class="presse-live"><i></i>Live auf Discord</span>${knopf}</div>`;
 }
 function seiteUebersicht(el) {
   const sortiert = M.slice().sort((a, b) => (!a.v) - (!b.v) || String(a.v && a.v.liga).localeCompare(String(b.v && b.v.liga), "de") || ((a.v && a.v.platz > 0 ? a.v.platz : 99) - (b.v && b.v.platz > 0 ? b.v.platz : 99)));
