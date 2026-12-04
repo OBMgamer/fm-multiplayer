@@ -438,7 +438,8 @@ body{padding-bottom:44px}
 .tk-kasten{background:rgba(255,255,255,.1);color:#f2c74d;font-weight:700;padding:1px 7px;border-radius:3px;white-space:nowrap}
 .tk-kasten.weiss{color:#f2f2f5}.tk-kasten.gold{color:#f2c74d}
 .tk-strich{width:1px;height:14px;background:rgba(255,255,255,.18);margin-right:18px;flex:none}
-.ticker-dc{flex:none;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 16px;background:#5865f2;color:#fff!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-decoration:none;box-shadow:-14px 0 14px rgba(13,15,20,.95)}
+.ticker-dc{flex:none;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 16px;background:#5865f2;color:#fff!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-decoration:none;position:relative;z-index:1}
+.ticker-dc::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:40px;background:linear-gradient(to right,rgba(13,15,20,0),rgb(13,15,20));pointer-events:none}
 .ticker-dc:hover{background:#4752c4}
 </style>
 </head>
@@ -634,8 +635,9 @@ function tickerBauen() {
   const naechste = mgrV.filter(v => v.naechster_gegner);
   if (naechste.length) teile.push(`<span class="tk-ab">${schild("Nächstes Spiel", "")}</span>` + naechste.map(v =>
     `<span class="tk-r">${wp(v.name, v.uid)}${name(v.name)}<span class="tk-n grau klein">${v.naechster_ort && /ausw/i.test(v.naechster_ort) ? "bei" : "gegen"}</span>${wp(v.naechster_gegner)}${name(v.naechster_gegner)}${v.naechster_wettbewerb ? `<span class="tk-n grau klein">${esc(v.naechster_wettbewerb)}</span>` : ""}</span>`).join(strich));
-  // 4) Discord
-  teile.push(`<a class="tk-ab tk-dc" href="${DISCORD_LINK}" target="_blank" rel="noopener"><span class="tk-schild dc">Discord</span><span class="tk-klein">Pressekonferenz</span><span class="tk-n">Sticheleien, Transfergerüchte, Ausreden</span><span class="tk-kasten weiss">Jetzt beitreten</span></a>`);
+  // 4) Discord (zusätzlich nach den Ergebnissen, damit er bei vielen Managern öfter vorbeikommt)
+  const dcTeil = `<a class="tk-ab tk-dc" href="${DISCORD_LINK}" target="_blank" rel="noopener"><span class="tk-schild dc">Discord</span><span class="tk-klein">Pressekonferenz</span><span class="tk-n">Sticheleien, Transfergerüchte, Ausreden</span><span class="tk-kasten weiss">Jetzt beitreten</span></a>`;
+  teile.splice(Math.min(1, teile.length), 0, dcTeil); teile.push(dcTeil);
   const html = teile.join("");
   const sig = html.length + "|" + (html.match(/<img/g) || []).length;
   if (sig === tickerSig) return; tickerSig = sig;
