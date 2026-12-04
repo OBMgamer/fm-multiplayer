@@ -304,8 +304,10 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .pk-zahlen b{font-family:var(--schmal);font-size:24px;font-weight:700;white-space:nowrap}
 .pk-zahlen small{font-size:12px;color:var(--mute)}
 .plus{color:var(--gut)!important}.minus{color:var(--schlecht)!important}
-.pk-unten{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.pk-unten{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:stretch}
 .pk-rechts{display:flex;flex-direction:column;gap:16px}
+.pk-rechts>section:last-child{flex:1}
+.pk-attribute{display:flex;flex-direction:column}.pk-legende{margin-top:auto!important;padding-top:16px}
 .pk-dach{font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--gold)}
 .pk-titel{display:flex;justify-content:space-between;margin-bottom:12px}
 .pk-titel h2{margin:2px 0 4px;font-size:22px}
