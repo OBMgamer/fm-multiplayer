@@ -415,6 +415,8 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .erg .sieg2{font-weight:700}
 
 .pokchip{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.pokchip img{width:16px;height:16px;object-fit:contain}
+
+.pokchip.raus{opacity:.45;text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -1033,8 +1035,8 @@ function seiteUebersicht(el) {
     { t: "Diff", z: true, wert: r => r.diff, zeige: r => isFinite(r.diff) ? `<span style="color:${r.diff > 0 ? "var(--gut)" : r.diff < 0 ? "var(--schlecht)" : "inherit"}">${r.diff > 0 ? "+" : ""}${r.diff}</span>` : "–" },
     { t: "Form", wert: r => r.formPkt, zeige: r => `<span class="form" style="margin:0;display:inline-flex">${r.form.map(e => `<span class="${e}">${e}</span>`).join("")}</span>` },
     { t: "Titel", z: true, wert: r => r.titel, zeige: r => st(r.titel) },
-    { t: "Pokale", wert: r => pokaleDabei(r.v).length, zeige: r => pokaleDabei(r.v).map(n => { const pk = POKALE().find(x => x.name === n); const b = pk && BILD("ligen", pk.uid);
-        return `<span class="chip lnk pokchip" data-ziel="pokale/${encodeURIComponent(n)}" title="${esc(n)}">${b ? `<img src="${b}" alt="">` : ""}${esc(pokalKurz(n))}</span>`; }).join(" ") || "–" },
+    { t: "Pokale", wert: r => pokaleVon(r.v).filter(x => !x.raus).length, zeige: r => pokaleVon(r.v).map(x => { const b = BILD("ligen", x.uid);
+        return `<span class="chip lnk pokchip${x.raus ? " raus" : ""}" data-ziel="pokale/${encodeURIComponent(x.name)}" title="${esc(x.name + (x.stand ? " · " + x.stand : ""))}">${b ? `<img src="${b}" alt="">` : ""}${esc(pokalKurz(x.name))}</span>`; }).join(" ") || "–" },
     { t: "Nächstes Spiel", wert: r => (naechstes(r.v).duell ? "0" : "1") + (naechstes(r.v).name || ""), zeige: r => {
         const n = naechstes(r.v); if (!n.name) return "–";
         const gm = n.duell ? mgrVonVerein(n.name) : null;
@@ -1174,6 +1176,15 @@ const pokalKurz = n => {
   return t.length <= 16 ? t : t.split(/\s+/)[0];
 };
 /** Pokale, in denen der Verein noch ein Spiel angesetzt hat */
+/** alle Pokale des Vereins in dieser Saison (von FM: Wettbewerbe des Teams + Stand), ausgeschiedene markiert */
+function pokaleVon(v) {
+  if (!v) return [];
+  if (Array.isArray(v.wettbewerbe) && v.wettbewerbe.some(x => x && x.name)) {
+    return v.wettbewerbe.filter(x => x && x.name && x.name !== v.liga && !/test|freundschaft|friendl|benefiz|charity/i.test(x.name) && !LIGEN.some(l => l.name === x.name))
+      .map(x => { const pk = POKALE().find(p => p.name === x.name); return { name: x.name, uid: x.uid || (pk && pk.uid), stand: x.stand || x.stand_kurz || "", raus: /ausgeschieden|eliminiert|knocked|out\b/i.test(x.stand || x.stand_kurz || "") }; });
+  }
+  return pokaleDabei(v).map(n => { const pk = POKALE().find(p => p.name === n); return { name: n, uid: pk && pk.uid, stand: "", raus: false }; });
+}
 function pokaleDabei(v) {
   if (!v) return [];
   const namen = new Set(POKALE().map(p => p.name));
