@@ -634,7 +634,7 @@ function seiteSpieler(el, uid) {
       <div class="pk-name">
         <div class="pk-ueber"><span class="pk-pos">${esc(s.positionen || s.pos || "")}</span><span class="lnk" data-ziel="kader/${v.uid}">${esc(v.name)}</span>${lText}</div>
         <h1>${vorname ? `<span>${esc(vorname)}</span> ` : ""}<strong>${esc(nachname)}</strong></h1>
-        <div class="pk-meta">${[s.alter > 0 ? s.alter + " Jahre" : "", s.geburt ? "geb. " + esc(s.geburt) : "", esc(s.nation || ""), esc(s.groesse || "")].filter(Boolean).join('<i>·</i>')}</div>
+        <div class="pk-meta">${[s.alter > 0 ? s.alter + " Jahre" : "", s.geburt ? "geb. " + esc(s.geburt) : "", esc(s.nation || ""), esc(/^\d+$/.test(String(s.groesse || "").trim()) ? s.groesse + " cm" : (s.groesse || ""))].filter(Boolean).join('<i>·</i>')}</div>
       </div>
       ${feldSvg(s)}
       <div class="pk-zahlen">
