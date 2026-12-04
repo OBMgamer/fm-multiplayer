@@ -452,8 +452,19 @@ function teamUidsSammeln(o, tiefe = 0) {
 /** FM speichert Geld intern in Pfund (Gehälter pro Woche). Der Kurs zur Anzeige-Währung ergibt sich aus den
  *  Gehältern, die FM selbst als Text liefert ("1,27Mio. €/J.") geteilt durch den Rohwert pro Woche x 52. */
 let KURS = 1;
+/** kompaktes Format der Mod auspacken: attr "15,12,..." (Reihenfolge D.attr_reihe), Saisonstart nur als Abweichungen */
+function kompaktAuspacken() {
+  const reihe = Array.isArray(D.attr_reihe) ? D.attr_reihe : null; if (!reihe) return;
+  (D.vereine || []).forEach(v => ["spieler", "verliehen"].forEach(f => (v[f] || []).forEach(sp => {
+    if (typeof sp.attr === "string") { const w = sp.attr.split(","); const a = {}; reihe.forEach((n, i) => { if (w[i]) a[n] = w[i]; }); sp.attr = a; }
+    if (sp.attr && typeof sp.attr === "object" && (sp.wert_start != null || sp.attr_alt)) {
+      sp.attr_start = { attr: { ...sp.attr, ...(sp.attr_alt || {}) }, wert: sp.wert_start != null && sp.wert_start !== "" ? sp.wert_start : sp.wert, datum: sp.attr_datum || "" };
+    }
+  })));
+}
 function waehrungUmrechnen() {
   if (D._umgerechnet) return; D._umgerechnet = true;
+  kompaktAuspacken();
   const q = [];
   (D.vereine || []).forEach(v => (v.spieler || []).forEach(sp => {
     const roh = num(sp.gehalt_wert), txt = geld(sp.gehalt);
