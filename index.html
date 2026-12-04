@@ -420,10 +420,7 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 
 .ticker{position:fixed;left:0;right:0;bottom:0;height:36px;z-index:50;display:flex;align-items:center;overflow:hidden;background:rgba(13,15,20,.95);border-top:1px solid rgba(255,255,255,.12);font-size:13px;color:#f2f2f5}
 body{padding-bottom:44px}
-.ticker-lauf{display:flex;flex:1;min-width:0;width:max-content;animation:tickerLauf 60s linear infinite;will-change:transform}
-.ticker:hover .ticker-lauf{animation-play-state:paused}
-@keyframes tickerLauf{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.ticker-lauf{animation:none}}
+.ticker-lauf{display:flex;flex:none;width:max-content;will-change:transform}
 .tk-block{display:flex;align-items:center;flex:none;padding-left:34px}
 .tk-ab{display:inline-flex;align-items:center;margin:0 16px 0 34px;text-decoration:none}
 .tk-block>.tk-ab:first-child{margin-left:0}
@@ -438,7 +435,7 @@ body{padding-bottom:44px}
 .tk-kasten{background:rgba(255,255,255,.1);color:#f2c74d;font-weight:700;padding:1px 7px;border-radius:3px;white-space:nowrap}
 .tk-kasten.weiss{color:#f2f2f5}.tk-kasten.gold{color:#f2c74d}
 .tk-strich{width:1px;height:14px;background:rgba(255,255,255,.18);margin-right:18px;flex:none}
-.ticker-dc{flex:none;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 16px;background:#5865f2;color:#fff!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-decoration:none;position:relative;z-index:1}
+.ticker-dc{flex:none;align-self:stretch;display:flex;align-items:center;gap:6px;padding:0 16px;background:#5865f2;color:#fff!important;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.4px;text-decoration:none;position:absolute;right:0;top:0;bottom:0;z-index:1}
 .ticker-dc::before{content:"";position:absolute;right:100%;top:0;bottom:0;width:40px;background:linear-gradient(to right,rgba(13,15,20,0),rgb(13,15,20));pointer-events:none}
 .ticker-dc:hover{background:#4752c4}
 
@@ -694,7 +691,26 @@ function tickerBauen() {
   const sig = html.length + "|" + (html.match(/<img/g) || []).length;
   if (sig === tickerSig) return; tickerSig = sig;
   lauf.innerHTML = `<div class="tk-block">${html}</div><div class="tk-block" aria-hidden="true">${html}</div>`;
-  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(1, b.offsetWidth / 12800) + "s"; });
+  tickerStart();
+}
+// Bewegung per Skript statt CSS-Animation: Position bleibt beim Neuaufbau erhalten, kein Sprung am Rundenende
+const TICKER_TEMPO = 12800;   // Pixel pro Sekunde
+let tickerPos = 0, tickerZeit = 0, tickerLaeuft = false, tickerHalt = false;
+function tickerStart() {
+  if (tickerLaeuft) return; tickerLaeuft = true;
+  const t = $("#ticker"); t.addEventListener("mouseenter", () => tickerHalt = true); t.addEventListener("mouseleave", () => tickerHalt = false);
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const schritt = jetzt => {
+    const lauf = $("#tickerLauf"), b = lauf && lauf.firstElementChild;
+    const dt = tickerZeit ? Math.min(0.05, (jetzt - tickerZeit) / 1000) : 0; tickerZeit = jetzt;
+    if (b && b.offsetWidth > 0) {
+      if (!tickerHalt) tickerPos += TICKER_TEMPO * dt;
+      tickerPos %= b.offsetWidth;
+      lauf.style.transform = `translate3d(${-tickerPos}px,0,0)`;
+    }
+    requestAnimationFrame(schritt);
+  };
+  requestAnimationFrame(schritt);
 }
 function zeige(hash) {
   try { tickerBauen(); } catch (e) { console.warn("Ticker", e); }
