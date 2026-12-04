@@ -390,6 +390,10 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .zone.z8{background:#fb923c}.zone.z9{background:#e0325f}
 .zonenleg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;font-size:12.5px;color:var(--mute)}
 .zonenleg i{height:12px;vertical-align:-1px;margin-right:6px}
+
+.platzsvg text{font-family:var(--schmal);font-size:12px;fill:var(--mute)}
+
+.chip.status{background:rgba(224,50,95,.16);color:#ff7a9a;border-color:rgba(224,50,95,.45)}
 </style>
 </head>
 <body>
@@ -445,7 +449,9 @@ const BILD = (art, uid) => uid > 0 && window.FMBILDER && window.FMBILDER[art] ? 
 const wappen = (uid, gross = false) => { const b = BILD("vereine", uid); return b ? `<img class="wappen${gross ? " gross" : ""}" src="${b}" alt=""${kaderVerein(uid) ? ` data-ziel="kader/${uid}"` : ""}>` : ""; };
 // Ersatz ohne Foto: dunkle Kopf-Silhouette wie in FM
 const SILHOUETTE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2a1840"/><circle cx="32" cy="25" r="12" fill="#0b0710"/><path d="M8 64c1-14 11-22 24-22s23 8 24 22z" fill="#0b0710"/></svg>');
-const kopf = uid => { const b = BILD("spieler", uid); return `<img class="kopfbild" src="${b || SILHOUETTE}" alt=""${uid > 0 && spielerIndex()[uid] ? ` data-ziel="spieler/${uid}"` : ""}>`; };
+// Neuzugänge: Gesicht liegt als Einzeldatei unter bilder/neu/<uid>.png (von der Mod nachgezogen)
+const NEUBILD = uid => uid > 0 && window.FMDATEN && Array.isArray(FMDATEN.bilder_neu) && FMDATEN.bilder_neu.includes(+uid) ? `bilder/neu/${uid}.png` : null;
+const kopf = uid => { const b = BILD("spieler", uid) || NEUBILD(uid); return `<img class="kopfbild" src="${b || SILHOUETTE}" alt=""${uid > 0 && spielerIndex()[uid] ? ` data-ziel="spieler/${uid}"` : ""}>`; };
 const ligaLogo = uid => { const b = BILD("ligen", uid); const l = uid > 0 && LIGEN.find(x => x.uid === uid && Array.isArray(x.tabelle)); return b ? `<img class="wappen" src="${b}" alt=""${l ? ` data-ziel="tabellen/${l.idx}"` : ""}>` : ""; };
 const ligaUid = v => { const l = LIGEN.find(x => x.idx === v.liga_idx) || LIGEN.find(x => x.name === v.liga); return l ? l.uid : 0; };
 function farbe(s, ersatz) {
@@ -801,9 +807,9 @@ function seiteSpieler(el, uid) {
       ${kader.length > 1 ? `<span class="pk-blaettern"><a href="#spieler/${vor.uid}" data-ziel="spieler/${vor.uid}" title="${esc(vor.name)}">‹</a><span>${pos + 1}<small>/${kader.length}</small></span><a href="#spieler/${nach.uid}" data-ziel="spieler/${nach.uid}" title="${esc(nach.name)}">›</a></span>` : ""}
     </div>
     <section class="pk-kopf">
-      <div class="pk-bild"><img class="pk-gesicht" src="${BILD("spieler", s.uid) || SILHOUETTE}" alt="">${BILD("vereine", v.uid) ? `<img class="pk-wappen" src="${BILD("vereine", v.uid)}" alt="" data-ziel="kader/${v.uid}">` : ""}</div>
+      <div class="pk-bild"><img class="pk-gesicht" src="${NEUBILD(s.uid) || BILD("spieler", s.uid) || SILHOUETTE}" alt="">${BILD("vereine", v.uid) ? `<img class="pk-wappen" src="${BILD("vereine", v.uid)}" alt="" data-ziel="kader/${v.uid}">` : ""}</div>
       <div class="pk-name">
-        <div class="pk-ueber"><span class="pk-pos">${esc(s.positionen || s.pos || "")}</span><span class="lnk" data-ziel="kader/${v.uid}">${esc(v.name)}</span>${lText}</div>
+        <div class="pk-ueber"><span class="pk-pos">${esc(s.positionen || s.pos || "")}</span><span class="lnk" data-ziel="kader/${v.uid}">${esc(v.name)}</span>${lText}${statusChips(s, true)}</div>
         <h1>${vorname ? `<span>${esc(vorname)}</span> ` : ""}<strong>${esc(nachname)}</strong></h1>
         <div class="pk-meta">${[s.alter > 0 ? s.alter + " Jahre" : "", s.geburt ? "geb. " + esc(s.geburt) : "", esc(s.nation || ""), esc(/^\d+$/.test(String(s.groesse || "").trim()) ? s.groesse + " cm" : (s.groesse || ""))].filter(Boolean).join('<i>·</i>')}</div>
       </div>
@@ -1208,7 +1214,8 @@ function seiteTabellen(el) {
         <div id="ligaInfo" class="klein" style="margin-bottom:8px"></div><div id="ligaTab"></div><div id="zonenLeg"></div></div>
       <div class="karte statkarte"><div class="ddkopf"><h2>Statistiken</h2><div class="statumschalter"><button data-art="spieler">Spieler</button><button data-art="teams">Mannschaften</button></div></div><div id="statBox"></div></div>
     </div>
-    <div class="karte"><div class="ddkopf"><h2>Spieltag</h2><select id="stSel"></select></div><div id="spListe"></div></div>`;
+    <div class="karte"><div class="ddkopf"><h2>Spieltag</h2><select id="stSel"></select></div><div id="spListe"></div></div>
+    <div class="karte" style="margin-top:16px"><h2>Tabellenverlauf</h2><div class="klein" style="margin:-4px 0 10px">Tabellenplatz der Manager-Vereine bei jedem Export</div><div id="platzKurve"></div></div>`;
   const ligaSel = $("#ligaSel");
   const ARCH = Array.isArray(D.ligen_archiv) ? D.ligen_archiv : [];
   // aktuell gewählte Liga + Saison: aktuelle Saison = Live-Daten, sonst archivierte Tabelle/Spielplan
@@ -1298,11 +1305,12 @@ function seiteTabellen(el) {
     $("#saisonSel").innerHTML = (jahre.length ? jahre : [""]).map(j => `<option value="${esc(j)}">${esc(saisonText(j) || D.saison || "")}</option>`).join("");
     $("#saisonSel").value = String(l.jahr || "");
   };
-  $("#saisonSel").onchange = () => { zeigeLiga(); zeigeStat(); zeigeSpieltag(); };
+  const zeigeVerlauf = () => { const l = ligaJetzt(); platzKurve($("#platzKurve"), l, saisonText(l.jahr)); };
+  $("#saisonSel").onchange = () => { zeigeLiga(); zeigeStat(); zeigeSpieltag(); zeigeVerlauf(); };
   const zeigeStat = () => { const l = ligen.find(x => String(x.idx) === ligaSel.value) || ligen[0]; el.querySelectorAll(".statumschalter button").forEach(b => b.classList.toggle("an", b.dataset.art === statArt())); $("#statBox").innerHTML = ligaJetzt().alt ? '<div class="leer">Statistiken gibt es nur für die laufende Saison.</div>' : statistiken(l, statArt()); };
   el.querySelectorAll(".statumschalter button").forEach(b => b.onclick = () => { sessionStorageSet("statart", b.dataset.art); zeigeStat(); });
-  ligaSel.onchange = () => { saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag(); };
-  saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag();
+  ligaSel.onchange = () => { saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag(); zeigeVerlauf(); };
+  saisonFuellen(); zeigeLiga(); zeigeStat(); zeigeSpieltag(); zeigeVerlauf();
 }
 
 // ---------------------------------------------------------------- Kader
@@ -1322,7 +1330,7 @@ function seiteKader(el) {
     $("#kz").innerHTML = [["Spieler", sp.length], ["Kaderwert", euro(wert)], ["Ø Alter", alter.length ? (alter.reduce((a, b) => a + b, 0) / alter.length).toFixed(1) : "–"], ["Wertvollster", mw.length ? esc(sp.find(s => geld(s.wert) === Math.max(...mw))?.name) : "–"]]
       .map(([l, w]) => `<div class="karte"><div class="klein">${l}</div><div class="gross">${w}</div></div>`).join("");
     sortTabelle($("#kt"), [
-      { t: "Name", wert: r => r.name, zeige: r => `${kopf(r.uid)}${esc(r.name)}${leihText(r, v)}` },
+      { t: "Name", wert: r => r.name, zeige: r => `${kopf(r.uid)}${esc(r.name)}${leihText(r, v)}${statusChips(r)}` },
       { t: "Pos", wert: r => r.pos }, { t: "Alter", z: true, wert: r => r.alter > 0 ? r.alter : NaN, zeige: r => r.alter > 0 ? r.alter : "–" },
       { t: "Nation", wert: r => r.nation },
       { t: "Marktwert", z: true, wert: r => geld(r.wert), zeige: r => esc(geldText(r.wert)) },
@@ -1336,6 +1344,19 @@ function seiteKader(el) {
   });
 }
 const fz = x => isNaN(x) ? "–" : Math.round(x);
+/** Verletzung / Sperre als rote Marke (im Profil ausführlich) */
+function statusChips(r, lang = false) {
+  let h = "";
+  if (String(r.verletzt) === "True") {
+    const d = r.verletzung_dauer || (r.verletzung_tage > 0 ? r.verletzung_tage + " Tage" : "");
+    h += ` <span class="chip status" title="${esc((r.verletzung || "verletzt") + (d ? " · " + d : ""))}">✚ ${lang ? esc(r.verletzung || "verletzt") : "verletzt"}${d ? " · " + esc(d) : ""}</span>`;
+  }
+  if (String(r.gesperrt) === "True") {
+    const d = r.sperre_dauer || "";
+    h += ` <span class="chip status" title="${esc([r.sperre_grund, r.sperre_wettbewerb, d].filter(Boolean).join(" · "))}">■ gesperrt${d ? " · " + esc(d) : ""}${lang && r.sperre_wettbewerb ? " (" + esc(r.sperre_wettbewerb) + ")" : ""}</span>`;
+  }
+  return h;
+}
 /** "geliehen von X" / "verliehen an Y" – je nachdem, bei wem der Spieler unter Vertrag steht */
 function leihText(r, v) {
   if (r.leihe !== "True" && !r._verliehen) return "";
@@ -1476,6 +1497,34 @@ function seiteFinanzen(el, eingebettet = false) {
   };
   const rang = (m, f) => mv.slice().sort((a, b) => (isNaN(f(b)) ? -Infinity : f(b)) - (isNaN(f(a)) ? -Infinity : f(a))).indexOf(m) + 1;
   $("#finSel").onchange = zeichne; zeichne();
+}
+/** Tabellenplatz der Manager-Vereine einer Liga über die Exporte einer Saison (Platz 1 oben) */
+function platzKurve(el, l, saison) {
+  const snaps = (H.verlauf || []).filter(sn => sn && (!saison || sn.saison === saison) && sn.tag > 0).sort((a, b) => a.tag - b.tag);
+  const vereine = M.filter(m => m.v && (m.v.liga_idx === l.idx || m.v.liga === l.name));
+  const FARBEN = ["#f3d58a", "#b98cff", "#ff5a86", "#3fcf8e", "#5ab0ff", "#ff9f43", "#f472b6", "#2dd4bf", "#e5e7eb", "#facc15"];
+  const reihen = vereine.map((m, i) => ({ name: m.v.name, mgr: m.name, uid: m.v.uid, farbe: FARBEN[i % FARBEN.length],
+    punkte: snaps.map(sn => { const v = (sn.vereine || []).find(y => y.uid === m.v.uid); return v && v.platz > 0 && v.liga === l.name ? [sn.tag, v.platz, sn.datum] : null; }).filter(Boolean) }));
+  const tage = [...new Set(reihen.flatMap(r => r.punkte.map(q => q[0])))].sort((a, b) => a - b);
+  if (tage.length < 2) { el.innerHTML = '<div class="leer">Der Tabellenverlauf füllt sich mit jedem Export (ab dem zweiten Spieltag wird es spannend).</div>'; return; }
+  const n = Math.max((Array.isArray(l.tabelle) ? l.tabelle.length : 0) || 18, ...reihen.flatMap(r => r.punkte.map(q => q[1])));
+  const W = 1000, Hh = 300, p = { l: 34, r: 190, t: 10, b: 26 };
+  const X = t => p.l + (tage.indexOf(t)) / Math.max(1, tage.length - 1) * (W - p.l - p.r), Y = pl => p.t + (pl - 1) / Math.max(1, n - 1) * (Hh - p.t - p.b);
+  const datum = t => { for (const r of reihen) { const q = r.punkte.find(x => x[0] === t); if (q && q[2]) return String(q[2]).slice(0, 5); } return ""; };
+  const xTicks = tage.filter((_, i) => i % Math.max(1, Math.ceil(tage.length / 10)) === 0);
+  const zeilen = [1, ...Array.from({ length: n }, (_, i) => i + 1).filter(x => x % 5 === 0), n].filter((x, i, a) => a.indexOf(x) === i);
+  el.innerHTML = `<svg class="platzsvg" viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto">
+    ${zeilen.map(z => `<line x1="${p.l}" x2="${W - p.r}" y1="${Y(z)}" y2="${Y(z)}" stroke="rgba(255,255,255,.06)"/><text x="${p.l - 8}" y="${Y(z) + 4}" text-anchor="end">${z}.</text>`).join("")}
+    ${xTicks.map(t => `<text x="${X(t)}" y="${Hh - 6}" text-anchor="middle">${esc(datum(t))}</text>`).join("")}
+    ${reihen.map(r => r.punkte.length ? `<polyline fill="none" stroke="${r.farbe}" stroke-width="2.5" stroke-linejoin="round" points="${r.punkte.map(q => X(q[0]) + "," + Y(q[1])).join(" ")}"/>
+      ${r.punkte.map(q => `<circle cx="${X(q[0])}" cy="${Y(q[1])}" r="3" fill="${r.farbe}"><title>${esc(r.name)}: ${q[1]}. (${esc(q[2] || "")})</title></circle>`).join("")}
+` : "").join("")}
+    ${(() => { // Beschriftung am Ende, ohne Überlappung (mind. 15 px Abstand)
+      const ende = reihen.filter(r => r.punkte.length).map(r => { const q = r.punkte[r.punkte.length - 1]; return { r, x: X(q[0]) + 8, y: Y(q[1]) + 4, p: q[1] }; }).sort((a, b) => a.y - b.y);
+      ende.forEach((e, i) => { if (i && e.y - ende[i - 1].y < 15) e.y = ende[i - 1].y + 15; });
+      return ende.map(e => `<text x="${e.x}" y="${e.y}" style="fill:${e.r.farbe};font-weight:600">${e.p}. ${esc(e.r.name)}</text>`).join("");
+    })()}
+  </svg>`;
 }
 function kurve(el, reihen) {
   const alle = reihen.flatMap(r => r.punkte);
