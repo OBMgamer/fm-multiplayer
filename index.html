@@ -1172,11 +1172,15 @@ function pokaleDabei(v) {
 }
 /** Statistiken, wie FM sie für den Wettbewerb liefert: je Kategorie die Top 3 (alle Mannschaften, nicht nur Manager-Teams) */
 function wettbewerbStats(stats, teams) {
-  const bloecke = Object.entries(stats).filter(([k]) => !k.startsWith("#")).map(([kat, liste]) => {
-    const kopfz = stats["#" + kat] || {}; const titel = kopfz.StatValueHeaderLong || kopfz.StatValueHeader || kat;
+  // wie FMs Übersicht: die wichtigsten Werte zuerst (Schlüssel = "Statistik|Kategorie")
+  const VORNE = teams ? ["tore", "ballbesitz", "expected goals", "gegentor", "zu null", "gelbe", "zuschauer"] : ["tore", "vorlagen", "bewertung", "note", "spieler des spiels", "ohne gegentor", "weiße weste", "zu null", "expected goals", "expected assists", "torschüsse", "gelbe"];
+  const rang = k => { const n = k.split("|")[0].toLowerCase(); const i = VORNE.findIndex(v => n.includes(v)); return i < 0 ? 99 : i; };
+  const eintraege = Object.entries(stats).filter(([k, v]) => !k.startsWith("#") && Array.isArray(v) && v.length).sort((a, b) => rang(a[0]) - rang(b[0])).slice(0, 10);
+  const bloecke = eintraege.map(([kat, liste]) => {
+    const kopfz = stats["#" + kat] || {}; const nameK = kat.split("|")[0]; const titel = nameK && kat.includes("|") ? nameK : (kopfz.StatValueHeaderLong || kopfz.StatValueHeader || kat);
     const top = (Array.isArray(liste) ? liste : []).filter(r => r && typeof r === "object").slice(0, 3);
     const wert = r => { const v = r.StatValue; const t = v && typeof v === "object" ? (v.DisplayValue ?? v.PropertyValue ?? v.Value ?? "") : (r.StatValueFloat ?? v ?? ""); return String(t); };
-    return `<div class="statblock"><div class="stattitel">${esc(titel)}${titel !== kat ? ` <span class="klein">· ${esc(kat)}</span>` : ""}</div>${top.length ? top.map((r, i) => { const pl = r.Player || {}, t = r.Team || {};
+    return `<div class="statblock"><div class="stattitel">${esc(titel)}</div>${top.length ? top.map((r, i) => { const pl = r.Player || {}, t = r.Team || {};
       return `<div class="statzeile${i === 0 ? " eins" : ""}">${teams ? "" : kopf(pl.uid)}${wappen(t.uid || TEAMUID[nm(t)])}<span class="t${istMensch(nm(t), t.uid) ? " mgrrot" : ""}">${esc(teams ? nm(t) : nm(pl))}</span><span class="w">${esc(wert(r))}</span></div>`; }).join("") : '<div class="klein">–</div>'}</div>`;
   });
   const h = Math.ceil(bloecke.length / 2);
