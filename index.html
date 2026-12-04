@@ -335,6 +335,35 @@ img[data-ziel]:hover{filter:drop-shadow(0 0 4px rgba(214,172,82,.6))}
 .pk-chronik>span:first-child{color:var(--gold);font-family:var(--schmal);margin-right:10px}
 @media (max-width:1100px){.pk-kopf{grid-template-columns:auto 1fr}.pk-feld,.pk-zahlen{grid-column:1/-1}.pk-unten{grid-template-columns:1fr}.pk-zahlen{grid-template-columns:repeat(2,auto);gap:12px 0}}
 @media (max-width:700px){.pk-spalten{grid-template-columns:1fr}.pk-bild,.pk-gesicht{width:120px;height:120px}.pk-wappen{width:56px;height:56px}}
+
+.pk-kopf{grid-template-columns:auto minmax(0,1fr) auto auto;row-gap:18px}
+.pk-bild{grid-row:1/3;align-self:center}
+.pk-high{grid-column:2/-1;grid-row:2;display:flex;flex-wrap:wrap;gap:14px 34px;align-items:flex-start;padding:16px 0 0 14px;border-top:1px solid var(--linie)}
+
+.pk-high label{display:block;font-family:var(--schmal);font-size:11.5px;letter-spacing:1.1px;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
+.pk-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pk-chips span{font-size:13px;padding:3px 9px;border-radius:999px;border:1px solid var(--linie);background:rgba(255,255,255,.04);white-space:nowrap}
+.pk-chips span b{font-family:var(--schmal);margin-left:3px}
+.pk-chips .gut{border-color:rgba(63,207,142,.35)}.pk-chips .gut b{color:var(--gut)}
+.pk-chips .schwach{border-color:rgba(224,50,95,.35)}.pk-chips .schwach b{color:var(--schlecht)}
+.pk-chips .gold{border-color:rgba(214,172,82,.55);color:var(--gold2);background:rgba(214,172,82,.10)}
+.pk-raenge{align-self:flex-end;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:13px;color:var(--mute)}
+.pk-raenge b{font-family:var(--schmal);font-size:19px;color:var(--text);margin-right:3px}
+.pk-raenge small{font-size:12px;opacity:.8}
+.pk-radarbox{margin-top:18px}
+.pk-radarbox h3{margin:0 0 4px;font-family:var(--schmal);font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:var(--mute);padding-bottom:6px;border-bottom:1px solid var(--linie)}
+.pk-radar{width:100%;max-width:320px;display:block;margin:4px auto 0;overflow:visible}
+.pk-radar .ring{fill:none;stroke:rgba(255,255,255,.08);stroke-width:.6}
+.pk-radar line{stroke:rgba(255,255,255,.08);stroke-width:.6}
+.pk-radar .kader{fill:rgba(139,79,224,.18);stroke:var(--akzent2);stroke-width:.8;stroke-dasharray:2 2}
+.pk-radar .spieler{fill:rgba(214,172,82,.28);stroke:var(--gold);stroke-width:1.4}
+.pk-radar text{font-family:var(--schmal);font-size:8.5px;fill:var(--mute)}
+.pk-radar tspan{fill:var(--gold2);font-weight:700}
+.pk-radarleg{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--mute);margin-top:2px}
+.pk-radarleg i{width:14px;height:8px;border-radius:2px;display:inline-block}
+.pk-radarleg i.sp{background:rgba(214,172,82,.6)}.pk-radarleg i.ka{background:rgba(139,79,224,.5);margin-left:10px}
+@media (max-width:1400px){.pk-kopf{grid-template-columns:auto minmax(0,1fr) auto}.pk-zahlen{grid-column:1/-1;grid-row:3}}
+@media (max-width:1100px){.pk-high{grid-column:1/-1;grid-row:auto}.pk-bild{grid-row:auto}}
 </style>
 </head>
 <body>
@@ -595,6 +624,30 @@ function fussBalken(t) {
   return `<span class="fuss">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "an" : ""}"></i>`).join("")}</span>`;
 }
 
+const PROFIL_ACHSEN = {
+  feld: [["Abwehr", ["Marking", "Tackling", "Positioning"]], ["Physis", ["Strength", "Stamina", "Balance", "NaturalFitness"]], ["Tempo", ["Pace", "Acceleration"]],
+    ["Mental", ["Anticipation", "Decisions", "Concentration", "Teamwork", "WorkRate", "Determination"]], ["Kopfball", ["Heading", "JumpingReach"]],
+    ["Angriff", ["Finishing", "Movement", "Composure"]], ["Technik", ["Technique", "FirstTouch", "Dribbling"]], ["Kreativität", ["Vision", "Passing", "Flair"]]],
+  torwart: [["Paraden", ["Reflexes", "OneOnOnes", "Handling"]], ["Lufthoheit", ["AerialReach", "JumpingReach"]], ["Strafraum", ["CommandOfArea", "Communication", "RushingOut"]],
+    ["Aufbau", ["Kicking", "Throwing", "Passing"]], ["Mental", ["Anticipation", "Decisions", "Concentration", "Composure", "Positioning"]], ["Physis", ["Strength", "Agility", "Balance", "NaturalFitness"]],
+    ["Tempo", ["Pace", "Acceleration"]]],
+};
+const achsenWerte = (a, achsen) => achsen.map(([, keys]) => { const w = keys.map(k => attrZahl(a[k])).filter(x => !isNaN(x)); return w.length ? w.reduce((x, y) => x + y, 0) / w.length : 0; });
+function radarSvg(achsen, werte, vergleich) {
+  const n = achsen.length, R = 74, cx = 110, cy = 96;
+  const punkt = (i, w) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + Math.cos(a) * R * w / 20, cy + Math.sin(a) * R * w / 20]; };
+  const poly = ws => ws.map((w, i) => punkt(i, w).map(x => x.toFixed(1)).join(",")).join(" ");
+  const ringe = [5, 10, 15, 20].map(r => `<polygon class="ring" points="${poly(Array(n).fill(r))}"/>`).join("");
+  const speichen = achsen.map((_, i) => { const [x, y] = punkt(i, 20); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join("");
+  const label = achsen.map(([t], i) => { const [x, y] = punkt(i, 24.5); return `<text x="${x.toFixed(1)}" y="${(y + 3).toFixed(1)}" text-anchor="${Math.abs(x - cx) < 4 ? "middle" : x < cx ? "end" : "start"}">${t} <tspan>${werte[i] ? werte[i].toFixed(0) : "–"}</tspan></text>`; }).join("");
+  return `<svg class="pk-radar" viewBox="0 0 220 196">${ringe}${speichen}${vergleich ? `<polygon class="kader" points="${poly(vergleich)}"/>` : ""}<polygon class="spieler" points="${poly(werte)}"/>${label}</svg>`;
+}
+/** große Bilder (Kopf 250 px, Wappen 240 px) je Verein nachladen */
+function grossLaden(vuid, fertig) {
+  if (window.FMGROSS && window.FMGROSS[vuid]) return fertig(window.FMGROSS[vuid]);
+  const sc = document.createElement("script"); sc.src = `gross/${vuid}.js?v=${Math.floor(Date.now() / 36e5)}`; sc.async = true;
+  sc.onload = () => window.FMGROSS && window.FMGROSS[vuid] && fertig(window.FMGROSS[vuid]); document.head.appendChild(sc);
+}
 function seiteSpieler(el, uid) {
   const e = spielerIndex()[uid];
   if (!e) { el.innerHTML = `<div class="karte leer">Diesen Spieler gibt es in keinem Manager-Kader. <a href="#kader" data-ziel="kader">Zum Kader</a></div>`; return; }
@@ -621,6 +674,19 @@ function seiteSpieler(el, uid) {
     }).join("")}</div>`;
   };
   const hatAttr = Object.keys(a).length > 5;
+  // Vergleich mit dem Kader
+  const mitAttr = kader.filter(x => x.attr && Object.keys(x.attr).length > 20 && istTorwart(x) === tw);
+  const achsen = PROFIL_ACHSEN[tw ? "torwart" : "feld"];
+  const kaderSchnitt = mitAttr.length > 1 ? achsen.map((_, i) => mitAttr.reduce((acc, x) => acc + achsenWerte(x.attr, achsen)[i], 0) / mitAttr.length) : null;
+  const rang = (wert, f) => { const ws = kader.map(f).filter(x => isFinite(x) && x > 0).sort((x, y) => y - x); const i = ws.indexOf(wert); return i >= 0 ? i + 1 : 0; };
+  const rWert = rang(geld(s.wert), x => geld(x.wert)), rGehalt = rang(num(s.gehalt_wert), x => num(x.gehalt_wert));
+  const schnitt = x => { const w = achsenWerte(x.attr || {}, achsen).filter(y => y > 0); return w.length ? w.reduce((q, y) => q + y, 0) / w.length : NaN; };
+  const rSchnitt = hatAttr && mitAttr.length > 3 ? mitAttr.map(schnitt).filter(isFinite).sort((x, y) => y - x).indexOf(schnitt(s)) + 1 : 0;
+  const relevant = [...ATTR_GRUPPEN[tw ? "torwart" : "technik"], ...ATTR_GRUPPEN.mental, ...ATTR_GRUPPEN.physisch].filter((n, i, l) => l.indexOf(n) === i && !(tw ? [] : ["LongThrows", "Corners", "FreeKicks", "PenaltyTaking"]).includes(n));
+  const sortiert = relevant.filter(n => !isNaN(attrZahl(a[n]))).sort((x, y) => attrZahl(a[y]) - attrZahl(a[x]));
+  const staerken = sortiert.slice(0, 3), schwaechen = sortiert.slice(-3).reverse();
+  // Kaderbester in ... (gleiche Spielergruppe)
+  const kaderBest = hatAttr && mitAttr.length > 3 ? relevant.filter(n => { const w = attrZahl(a[n]); return !isNaN(w) && w >= 10 && mitAttr.every(x => x.uid === s.uid || !(attrZahl(x.attr[n]) >= w)); }).slice(0, 4) : [];
   const chronik = (H.ereignisse || []).filter(x => x.spieler_uid === s.uid || x.spieler === s.name).sort((x, y) => (y.tag || 0) - (x.tag || 0));
   const lText = leihText(e.verliehen ? { ...s, _verliehen: true } : s, v);
   el.innerHTML = `
@@ -636,6 +702,12 @@ function seiteSpieler(el, uid) {
         <h1>${vorname ? `<span>${esc(vorname)}</span> ` : ""}<strong>${esc(nachname)}</strong></h1>
         <div class="pk-meta">${[s.alter > 0 ? s.alter + " Jahre" : "", s.geburt ? "geb. " + esc(s.geburt) : "", esc(s.nation || ""), esc(/^\d+$/.test(String(s.groesse || "").trim()) ? s.groesse + " cm" : (s.groesse || ""))].filter(Boolean).join('<i>·</i>')}</div>
       </div>
+      <div class="pk-high">
+        ${hatAttr ? `<div><label>Stärken</label><div class="pk-chips">${staerken.map(n => `<span class="gut">${ATTR_NAMEN[n]} <b>${esc(a[n])}</b></span>`).join("")}</div></div>
+        <div><label>Schwächen</label><div class="pk-chips">${schwaechen.map(n => `<span class="schwach">${ATTR_NAMEN[n]} <b>${esc(a[n])}</b></span>`).join("")}</div></div>` : ""}
+        ${kaderBest.length ? `<div class="breit2"><label>Bester im Kader</label><div class="pk-chips">${kaderBest.map(n => `<span class="gold">${ATTR_NAMEN[n]}</span>`).join("")}</div></div>` : ""}
+        <div class="pk-raenge breit2">${rWert ? `<span><b>#${rWert}</b> Marktwert</span>` : ""}${rGehalt ? `<span><b>#${rGehalt}</b> Gehalt</span>` : ""}${rSchnitt ? `<span><b>#${rSchnitt}</b> Attributschnitt</span>` : ""}<small>im Kader (${kader.length})</small></div>
+      </div>
       ${feldSvg(s)}
       <div class="pk-zahlen">
         <div><label>Marktwert</label><b>${esc(geldText(s.wert))}</b>${isFinite(dW) && dW !== 0 ? `<small class="${dW > 0 ? "plus" : "minus"}">${dW > 0 ? "+" : "−"}${euro(Math.abs(dW), true)} seit Saisonstart</small>` : `<small>seit Saisonstart unverändert</small>`}</div>
@@ -648,7 +720,7 @@ function seiteSpieler(el, uid) {
       <section class="karte pk-attribute">
         <div class="pk-titel"><div><div class="pk-dach">Stand ${esc(D.datum || "")}</div><h2>Attribute</h2>
           <div class="klein">Veränderung seit Saisonbeginn ${esc(D.saison || "")} <b>${pm(summe(tw ? "torwart" : "technik") + summe("mental") + summe("physisch"))}</b></div></div></div>
-        ${hatAttr ? `<div class="pk-spalten">${spalte(tw ? "Torwart" : "Technik", tw ? "torwart" : "technik")}${spalte("Mental", "mental")}${spalte("Physisch", "physisch")}</div>
+        ${hatAttr ? `<div class="pk-spalten">${spalte(tw ? "Torwart" : "Technik", tw ? "torwart" : "technik")}${spalte("Mental", "mental")}<div>${spalte("Physisch", "physisch")}<div class="pk-radarbox"><h3>Attributprofil</h3>${radarSvg(achsen, achsenWerte(a, achsen), kaderSchnitt)}<div class="pk-radarleg"><i class="sp"></i>${esc(nachname)}${kaderSchnitt ? `<i class="ka"></i>Ø Kader (${tw ? "Torhüter" : "Feldspieler"})` : ""}</div></div></div></div>
           <div class="pk-legende">Werte 1–20 <b class="a1">1–5</b><b class="a2">6–10</b><b class="a3">11–15</b><b class="a4">16–20</b>${Object.values(a).some(x => String(x).includes("-")) ? '<span class="klein">· Spannen = noch nicht voll gescoutet</span>' : ""}</div>`
         : `<div class="leer">Die Attribute kommen mit dem nächsten Export der Mod.</div>`}
       </section>
@@ -686,6 +758,10 @@ function seiteSpieler(el, uid) {
       </div>
     </div>
   </div>`;
+  grossLaden(v.uid, g => {
+    const k = g.spieler && g.spieler[s.uid]; if (k) { const im = el.querySelector(".pk-gesicht"); if (im) im.src = k; }
+    if (g.verein) { const w = el.querySelector(".pk-wappen"); if (w) w.src = g.verein; }
+  });
 }
 
 // ---------------------------------------------------------------- Bausteine
