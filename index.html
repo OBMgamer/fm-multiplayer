@@ -445,6 +445,22 @@ body{padding-bottom:44px}
 .tk-tafel{display:inline-flex;align-items:center;gap:6px;margin-left:10px;background:#0c0d10;border-radius:4px;padding:2px 8px 2px 6px;font-size:10.5px;color:#9a9aa6;letter-spacing:.6px}
 .tk-tafel b{font-family:"Consolas","Courier New",monospace;font-size:16px;color:#f2c74d;letter-spacing:2px;text-shadow:0 0 6px rgba(242,199,77,.55)}
 .tk-tafel::before{content:"";width:7px;height:7px;border-radius:50%;background:#3fcf8e;box-shadow:0 0 6px #3fcf8e}
+
+.tafel-pop{position:fixed;right:8px;bottom:44px;z-index:60;width:280px;background:#0c0d10;border:2px solid #2c2e36;border-radius:8px;padding:12px;color:#f2f2f5;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.tafel-pop[hidden]{display:none}
+.tp-kopf{font-weight:700;color:#f2c74d;letter-spacing:2px;text-transform:uppercase;font-size:12px;margin-bottom:8px}
+.tp-zahlen{display:flex;gap:8px;margin-bottom:10px}
+.tp-led{flex:1;display:flex;justify-content:space-between;align-items:center;background:#16171c;border-radius:5px;padding:6px 10px}
+.tp-led span{font-size:10.5px;color:#9a9aa6;text-transform:uppercase;letter-spacing:.8px}
+.tp-led b{font-family:"Consolas","Courier New",monospace;font-size:22px;color:#f2c74d;letter-spacing:2px;text-shadow:0 0 8px rgba(242,199,77,.55)}
+.tp-led.gruen b{color:#3fcf8e;text-shadow:0 0 8px rgba(63,207,142,.55)}
+.tp-kanal{color:#9a9aa6;font-size:12px;margin:8px 0 4px}
+.tp-person{display:flex;align-items:center;gap:8px;padding:3px 0 3px 6px}
+.tp-ava{width:22px;height:22px;border-radius:50%;background:#2c2e36;flex:none}
+.tp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tp-team{color:#ff4d5a;font-weight:700}.tp-team .wappen{width:16px;height:16px;vertical-align:-3px;margin:0 2px 0 4px}
+.tp-icon{font-size:11px;opacity:.7}
+.tp-leer{color:#9a9aa6;font-size:12px}
 </style>
 </head>
 <body>
@@ -458,6 +474,7 @@ body{padding-bottom:44px}
 </header>
 <main id="inhalt"></main>
 <div id="ticker" class="ticker" aria-label="Laufband"><div class="ticker-lauf" id="tickerLauf"></div><a class="ticker-dc" id="tickerDc" target="_blank" rel="noopener">Discord<span class="tk-tafel" id="tickerTafel" hidden><b id="tickerOnline">00</b>online</span></a></div>
+<div class="tafel-pop" id="tafelPop" hidden></div>
 <script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
 <script>
 "use strict";
@@ -614,15 +631,36 @@ const SEITEN = [
 // ---------------------------------------------------------------- Laufband (wie die Liveticker-Mod)
 const DISCORD_LINK = "https://discord.gg/3vUkMdCseK";
 let tickerSig = "";
-// Anzeigetafel im Discord-Knopf: wie viele gerade online sind (Discord liefert das über den Einladungslink, ohne Widget)
+// Anzeigetafel im Discord-Knopf: Online-Zahl + (beim Überfahren) wer im Sprachkanal sitzt – über das Server-Widget von Discord
+const DISCORD_SERVER = "1090899675269304402";
+let discordDaten = null;
 async function discordOnline() {
   try {
-    const code = DISCORD_LINK.split("/").pop();
-    const j = await (await fetch(`https://discord.com/api/v9/invites/${code}?with_counts=true`)).json();
-    const n = j && j.approximate_presence_count;
-    if (n > 0) { $("#tickerOnline").textContent = String(n).padStart(2, "0"); $("#tickerTafel").hidden = false; $("#tickerDc").title = `${n} von ${j.approximate_member_count} Mitgliedern online`; }
+    const w = await (await fetch(`https://discord.com/api/guilds/${DISCORD_SERVER}/widget.json`)).json();
+    if (!w || !Array.isArray(w.members)) return;
+    discordDaten = w;
+    $("#tickerOnline").textContent = String(w.presence_count || w.members.length).padStart(2, "0"); $("#tickerTafel").hidden = false;
+    if (!$("#tafelPop").hidden) tafelZeigen();
   } catch (e) { /* ohne Zahl weiter */ }
 }
+function tafelZeigen() {
+  const w = discordDaten, pop = $("#tafelPop"); if (!w) return;
+  const imVoice = w.members.filter(m => m.channel_id);
+  const kanalName = id => ((w.channels || []).find(c => c.id === id) || {}).name || "Sprachkanal";
+  const kanaele = [...new Set(imVoice.map(m => m.channel_id))];
+  // "Fabiii | Dortmund" -> Wappen von Borussia Dortmund, Vereinsteil rot
+  const vereinVon = name => { const t = String(name).split("|")[1]; if (!t) return null; const q = t.trim().toLowerCase(); if (q.length < 3) return null;
+    const mv = M.map(m => m.v).filter(Boolean); return mv.find(v => v.name.toLowerCase() === q) || mv.find(v => v.name.toLowerCase().includes(q)) || null; };
+  const person = m => { const v = vereinVon(m.username); const [nick, team] = String(m.username).split("|");
+    return `<div class="tp-person"><img class="tp-ava" src="${esc(m.avatar_url || "")}" alt=""><span class="tp-name">${esc(nick.trim())}${team ? ` <span class="tp-team">${v ? wappen(v.uid) : ""}${esc(team.trim())}</span>` : ""}</span>${m.self_mute || m.mute ? '<span class="tp-icon" title="stumm">🔇</span>' : ""}${m.self_deaf || m.deaf ? '<span class="tp-icon" title="taub">🎧</span>' : ""}</div>`; };
+  pop.innerHTML = `<div class="tp-kopf">Anzeigetafel</div>
+    <div class="tp-zahlen"><div class="tp-led"><span>Online</span><b>${String(w.presence_count || w.members.length).padStart(2, "0")}</b></div><div class="tp-led gruen"><span>Im Voice</span><b>${String(imVoice.length).padStart(2, "0")}</b></div></div>
+    ${kanaele.length ? kanaele.map(k => `<div class="tp-kanal">🔊 ${esc(kanalName(k))}</div>${imVoice.filter(m => m.channel_id === k).map(person).join("")}`).join("") : '<div class="tp-leer">Gerade sitzt niemand im Voice-Chat.</div>'}`;
+  pop.hidden = false;
+}
+let tafelZu;
+document.addEventListener("mouseover", e => { if (e.target.closest && e.target.closest("#tickerDc, #tafelPop")) { clearTimeout(tafelZu); tafelZeigen(); } });
+document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("#tickerDc, #tafelPop")) { clearTimeout(tafelZu); tafelZu = setTimeout(() => { $("#tafelPop").hidden = true; }, 250); } });
 setTimeout(discordOnline, 1500); setInterval(discordOnline, 120000);
 function tickerBauen() {
   const lauf = $("#tickerLauf"); if (!lauf || !D) return;
@@ -656,7 +694,7 @@ function tickerBauen() {
   const sig = html.length + "|" + (html.match(/<img/g) || []).length;
   if (sig === tickerSig) return; tickerSig = sig;
   lauf.innerHTML = `<div class="tk-block">${html}</div><div class="tk-block" aria-hidden="true">${html}</div>`;
-  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(15, b.offsetWidth / 150) + "s"; });
+  requestAnimationFrame(() => { const b = lauf.firstElementChild; if (b) lauf.style.animationDuration = Math.max(10, b.offsetWidth / 320) + "s"; });
 }
 function zeige(hash) {
   try { tickerBauen(); } catch (e) { console.warn("Ticker", e); }
