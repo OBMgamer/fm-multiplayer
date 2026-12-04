@@ -539,13 +539,13 @@ function zeige(hash) {
   if (id === "spieler") {
     document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === "kader"));
     el.classList.remove("breit");
-    try { seiteSpieler(el, +arg); verlinken(el); } catch (e) { el.innerHTML = `<div class="karte leer">Das Spielerprofil konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+    try { seiteSpieler(el, +arg); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Das Spielerprofil konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
     return;
   }
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   el.classList.toggle("breit", s[0] === "uebersicht");
-  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); verlinken(el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
 /** alle Auswahllisten alphabetisch; "Alle …"-Einträge bleiben oben, die Zeitungsausgaben bleiben chronologisch */
@@ -602,6 +602,47 @@ function verlinken(el) {
     if (t.dataset.ziel && t !== img) return;
     t.classList.add("lnk"); t.dataset.ziel = img.dataset.ziel;
   });
+}
+/** Namen im Text (Spieler, Manager-Vereine, Ligen) in allen Tabs anklickbar machen */
+let NAMEN = null;
+function namensListe() {
+  if (NAMEN) return NAMEN;
+  const m = new Map();
+  LIGEN.filter(l => Array.isArray(l.tabelle) && l.name).forEach(l => m.set(l.name, "tabellen/" + l.idx));
+  M.filter(x => x.v && x.v.name).forEach(x => { m.set(x.v.name, "kader/" + x.v.uid); if (x.v.langname && x.v.langname.length > 3) m.set(x.v.langname, "kader/" + x.v.uid); });
+  Object.values(spielerIndex()).forEach(({ s }) => { if (s.name && s.name.length >= 4 && !m.has(s.name)) m.set(s.name, "spieler/" + s.uid); });
+  const namen = [...m.keys()].sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  NAMEN = { ziel: m, rx: namen.length ? new RegExp("(?<![\\p{L}\\p{N}])(" + namen.join("|") + ")(?![\\p{L}\\p{N}])", "gu") : null };
+  return NAMEN;
+}
+function textVerlinken(el) {
+  const { ziel, rx } = namensListe(); if (!rx) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => {
+    const p = n.parentElement;
+    if (!p || !n.nodeValue || n.nodeValue.trim().length < 4 || p.closest("[data-ziel],select,option,button,input,textarea,th,script,style,nav,svg,a,.pk-name h1")) return NodeFilter.FILTER_REJECT;
+    return NodeFilter.FILTER_ACCEPT; } });
+  const knoten = []; while (w.nextNode()) knoten.push(w.currentNode);
+  knoten.forEach(n => {
+    const t = n.nodeValue; rx.lastIndex = 0; if (!rx.test(t)) return; rx.lastIndex = 0;
+    const frag = document.createDocumentFragment(); let pos = 0, m;
+    while ((m = rx.exec(t))) {
+      if (m.index > pos) frag.appendChild(document.createTextNode(t.slice(pos, m.index)));
+      const sp = document.createElement("span"); sp.className = "lnk"; sp.dataset.ziel = ziel.get(m[1]); sp.textContent = m[1]; frag.appendChild(sp);
+      pos = m.index + m[1].length;
+    }
+    if (pos < t.length) frag.appendChild(document.createTextNode(t.slice(pos)));
+    n.parentNode.replaceChild(frag, n);
+  });
+}
+// nachträglich gezeichnete Inhalte (Sortieren, Auswahllisten, Aufklappen) ebenfalls verlinken
+let linkBeob = null, linkGeplant = false;
+function linkBeobachten(el) {
+  if (linkBeob) return;
+  linkBeob = new MutationObserver(() => {
+    if (linkGeplant) return; linkGeplant = true;
+    requestAnimationFrame(() => { linkGeplant = false; linkBeob.disconnect(); try { verlinken(el); textVerlinken(el); } catch (e) { console.error(e); } linkBeob.observe(el, { childList: true, subtree: true }); });
+  });
+  linkBeob.observe(el, { childList: true, subtree: true });
 }
 document.addEventListener("click", e => {
   const z = e.target.closest("[data-ziel]");
