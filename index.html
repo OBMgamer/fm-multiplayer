@@ -1169,8 +1169,23 @@ function seitePokale(el) {
   const sel = $("#pokSel"), rSel = $("#rundeSel");
   const merk = sessionStorageGet("pokal"); if (merk && pk.some(p => p.name === merk)) sel.value = merk;
   const pokal = () => pk.find(x => x.name === sel.value) || pk[0];
-  const runden = p => { const ok = r => r && ((Array.isArray(r.tabelle) && r.tabelle.length > 1) || (Array.isArray(r.paarungen) && r.paarungen.length));
-    const rs = (p.runden || []).filter(ok); if (!rs.length && ok(p.aktuell)) rs.push(p.aktuell); return rs; };
+  // kompletter Spielplan des Pokals (alle Teams); ohne ihn nur Spiele der Manager-Teams
+  const planVon = p => { const q = Array.isArray(p.spielplan) && p.spielplan.length ? p.spielplan.map(x => ({ ...x, wettbewerb: p.name })) : SPIELE.filter(x => x.wettbewerb === p.name);
+    return [...new Map(q.filter(x => x && x.heim).map(x => [x.heim + "|" + x.gast + "|" + (x.tag || x.t || 0), { ...x, t: x.tag || x.t || 0, gespielt: x.ht >= 0 && x.at >= 0 }])).values()].sort((a, b) => a.t - b.t); };
+  const tabelleAus = spiele => { const t = new Map(); const z = (n, u) => t.get(n) || (t.set(n, { Team: { name: n, uid: u }, LeagueGamesPlayed: 0, LeagueGamesWon: 0, LeagueGamesDrawn: 0, LeagueGamesLost: 0, gf: 0, ga: 0, LeaguePoints: 0 }), t.get(n));
+    spiele.forEach(x => { const h = z(x.heim, x.heim_uid), g = z(x.gast, x.gast_uid); if (!x.gespielt) return; h.LeagueGamesPlayed++; g.LeagueGamesPlayed++; h.gf += x.ht; h.ga += x.at; g.gf += x.at; g.ga += x.ht;
+      if (x.ht > x.at) { h.LeagueGamesWon++; g.LeagueGamesLost++; h.LeaguePoints += 3; } else if (x.ht < x.at) { g.LeagueGamesWon++; h.LeagueGamesLost++; g.LeaguePoints += 3; } else { h.LeagueGamesDrawn++; g.LeagueGamesDrawn++; h.LeaguePoints++; g.LeaguePoints++; } });
+    return [...t.values()].map(r => ({ ...r, LeagueGoalsForAgainst: r.gf + ":" + r.ga, LeagueGoalDifference: r.gf - r.ga })).sort((a, b) => b.LeaguePoints - a.LeaguePoints || b.LeagueGoalDifference - a.LeagueGoalDifference || b.gf - a.gf || a.Team.name.localeCompare(b.Team.name)).map((r, i) => ({ ...r, TablePosition: i + 1 })); };
+  const runden = p => { const ok = r => r && ((Array.isArray(r.tabelle) && r.tabelle.length > 1) || (Array.isArray(r.paarungen) && r.paarungen.length) || (Array.isArray(r.spiele) && r.spiele.length));
+    let rs = (p.runden || []).filter(ok); if (!rs.length && ok(p.aktuell)) rs.push(p.aktuell);
+    if (!rs.length) {   // aus dem Spielplan: je Runde (FMs Rundenname) die Spiele, Liga-/Gruppenphase als selbst gerechnete Tabelle
+      const nachRunde = new Map(); planVon(p).forEach(x => { const k = x.runde || "Spiele"; if (!nachRunde.has(k)) nachRunde.set(k, []); nachRunde.get(k).push(x); });
+      rs = [...nachRunde.entries()].map(([name, spiele]) => {
+        const teams = new Set(spiele.flatMap(x => [x.heim, x.gast])), mehrfach = spiele.length > teams.size / 2 * 2.5;
+        return /liga|gruppe|league|group/i.test(name) || mehrfach ? { name, tabelle: tabelleAus(spiele), spiele } : { name, spiele };
+      });
+    }
+    return rs; };
   const teamName = t => nm(t && (t.Team || t)) || "", teamUid = t => { const x = t && (t.Team || t); return (x && x.uid) || TEAMUID[teamName(t)] || 0; };
   const statArt = () => sessionStorageGet("statart") || "spieler";
   const zeigeRunde = () => {
@@ -1190,6 +1205,8 @@ function seitePokale(el) {
       ], z, { klasse: x => mgrVonVerein(nm(x.Team)) ? "mensch" : "" });
       const da = [...new Set(z.map(x => String(x.LeagueTableColorGroupId ?? "")))].filter(g => ZONEN_POKAL[g]).sort((x, y) => +x - +y);
       $("#pokLeg").innerHTML = da.length ? `<div class="zonenleg">${da.map(g => `<span><i class="zone z${g}"></i>${ZONEN_POKAL[g]}</span>`).join("")}</div>` : "";
+    } else if (!Array.isArray(r.paarungen) && Array.isArray(r.spiele)) {
+      $("#rundeBox").innerHTML = r.spiele.map(x => ergZeile(x, false)).join("");
     } else {
       $("#rundeBox").innerHTML = r.paarungen.map(t => {
         const h = teamName(t.HomeTeam), g = teamName(t.AwayTeam), hu = teamUid(t.HomeTeam), gu = teamUid(t.AwayTeam);
@@ -1208,7 +1225,7 @@ function seitePokale(el) {
   // Spieltage des Wettbewerbs aus den Spielen der Manager-Teams (gleiche Runde bzw. Termine innerhalb von 3 Tagen)
   const zeigeSpieltag = () => {
     const p = pokal();
-    const sp = [...new Map(SPIELE.filter(x => x.wettbewerb === p.name).map(x => [x.heim + "|" + x.gast + "|" + (x.t || 0), x])).values()].sort((a, b) => a.t - b.t);
+    const sp = planVon(p), komplett = Array.isArray(p.spielplan) && p.spielplan.length > 0;
     const tage = []; sp.forEach(x => { const l = tage[tage.length - 1]; if (l && ((x.runde && x.runde === l.runde && x.t - l.start <= 3) || (!x.runde && x.t - l.start <= 3))) l.spiele.push(x); else tage.push({ runde: x.runde, start: x.t, spiele: [x] }); });
     const st = $("#pokStSel");
     if (!tage.length) { st.innerHTML = ""; $("#pokSpiele").innerHTML = '<div class="leer">Noch keine Spiele der Manager-Teams in diesem Wettbewerb.</div>'; return; }
@@ -1216,7 +1233,7 @@ function seitePokale(el) {
     st.innerHTML = tage.map((t, i) => `<option value="${i}">${esc(t.runde || (i + 1) + ". Spieltag")} · ${esc(kurzDatum(t.spiele[0]))}${i === naechster && t.spiele.some(x => !x.gespielt) ? " (nächster)" : ""}</option>`).join("");
     st.dataset.sortiert = String(st.options.length);   // chronologisch lassen
     st.value = String(naechster);
-    const zeichne = () => { $("#pokSpiele").innerHTML = tage[+st.value].spiele.map(x => ergZeile(x)).join("") + '<div class="klein" style="margin-top:8px">Spiele der Manager-Teams</div>'; };
+    const zeichne = () => { $("#pokSpiele").innerHTML = tage[+st.value].spiele.map(x => ergZeile(x)).join("") + (komplett ? "" : '<div class="klein" style="margin-top:8px">Bisher nur Spiele der Manager-Teams – alle Spiele kommen mit dem nächsten Export der Mod.</div>'); };
     st.onchange = zeichne; zeichne();
   };
   const zeigeAlles = () => {
@@ -1225,6 +1242,7 @@ function seitePokale(el) {
     $("#pokInfo").innerHTML = (BILD("ligen", p.uid) ? `<img src="${BILD("ligen", p.uid)}" alt="" style="width:40px;height:40px;object-fit:contain;vertical-align:middle;margin-right:12px">` : "") + esc([p.nation || p.kontinent || "", p.jahr ? "Saison " + saisonText(p.jahr) : ""].filter(Boolean).join(" · "));
     // aktuelle Runde: die von FM gemeldete, sonst die letzte mit Daten
     let ak = rs.findIndex(r => r === p.aktuell || (p.runde_aktuell && (r.stufe === p.runde_aktuell || r.name === p.runde_aktuell)));
+    if (ak < 0) ak = rs.findIndex(r => Array.isArray(r.spiele) && r.spiele.some(x => !x.gespielt));
     if (ak < 0) ak = rs.length - 1;
     rSel.innerHTML = rs.map((r, i) => `<option value="${i}">${esc(r.name || r.stufe || "Runde " + (i + 1))}</option>`).join("");
     rSel.dataset.sortiert = String(rSel.options.length); rSel.value = String(Math.max(0, ak)); rSel.style.display = rs.length > 1 ? "" : "none";
