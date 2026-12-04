@@ -719,7 +719,7 @@ function tickerStart() {
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const schritt = jetzt => {
     const lauf = $("#tickerLauf"), b = lauf && lauf.firstElementChild;
-    const dt = tickerZeit ? Math.min(0.05, (jetzt - tickerZeit) / 1000) : 0; tickerZeit = jetzt;
+    const dt = tickerZeit ? (jetzt - tickerZeit) / 1000 : 0; tickerZeit = jetzt;   // auch die Zeit in einem anderen Browser-Tab zählt mit
     if (b && b.offsetWidth > 0) {
       if (!tickerHalt) tickerPos += TICKER_TEMPO * dt;
       tickerPos %= b.offsetWidth;
