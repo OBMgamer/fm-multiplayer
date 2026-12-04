@@ -461,12 +461,7 @@ body{padding-bottom:44px}
 .tp-leer{color:#9a9aa6;font-size:12px}
 
 .ticker[hidden]{display:none}
-body.ohne-ticker{padding-bottom:0}
-.ticker-zu{position:absolute;right:0;top:0;bottom:0;width:30px;z-index:2;border:0;background:#4752c4;color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0}
-.ticker-zu:hover{background:#3a43a8}
 .ticker-dc{margin-right:30px}
-.ticker-auf{position:fixed;right:10px;bottom:10px;z-index:50;border:1px solid rgba(255,255,255,.15);background:rgba(13,15,20,.95);color:#f2c74d;font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;padding:6px 12px;border-radius:6px;cursor:pointer}
-.ticker-auf[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -479,9 +474,8 @@ body.ohne-ticker{padding-bottom:0}
   <nav id="nav"></nav>
 </header>
 <main id="inhalt"></main>
-<div id="ticker" class="ticker" aria-label="Laufband"><div class="ticker-lauf" id="tickerLauf"></div><button class="ticker-zu" id="tickerZu" title="Laufband ausblenden" aria-label="Laufband ausblenden">×</button><a class="ticker-dc" id="tickerDc" target="_blank" rel="noopener">Discord<span class="tk-tafel" id="tickerTafel" hidden><b id="tickerOnline">00</b>online</span></a></div>
+<div id="ticker" class="ticker" aria-label="Laufband"><div class="ticker-lauf" id="tickerLauf"></div><a class="ticker-dc" id="tickerDc" target="_blank" rel="noopener">Discord<span class="tk-tafel" id="tickerTafel" hidden><b id="tickerOnline">00</b>online</span></a></div>
 <div class="tafel-pop" id="tafelPop" hidden></div>
-<button class="ticker-auf" id="tickerAuf" hidden title="Laufband wieder einblenden">Laufband</button>
 <script>/* immer die neuesten Daten laden (Browser-Cache umgehen) */ (function () { var v = Date.now(); document.write('<script src="daten.js?v=' + v + '"><\/script><script src="historie.js?v=' + v + '"><\/script>'); })();</script>
 <script>
 "use strict";
@@ -706,16 +700,9 @@ function tickerBauen() {
 // Bewegung per Skript statt CSS-Animation: Position bleibt beim Neuaufbau erhalten, kein Sprung am Rundenende
 const TICKER_TEMPO = 170;   // Pixel pro Sekunde
 let tickerPos = 0, tickerZeit = 0, tickerLaeuft = false, tickerHalt = false;
-function tickerSichtbar(an) {
-  $("#ticker").hidden = !an; $("#tickerAuf").hidden = an; document.body.classList.toggle("ohne-ticker", !an);
-  if (!an) $("#tafelPop").hidden = true;
-  try { localStorage.setItem("tickerAus", an ? "" : "1"); } catch (e) { }
-}
 function tickerStart() {
   if (tickerLaeuft) return; tickerLaeuft = true;
-  $("#tickerZu").onclick = () => tickerSichtbar(false); $("#tickerAuf").onclick = () => tickerSichtbar(true);
-  let aus = false; try { aus = localStorage.getItem("tickerAus") === "1"; } catch (e) { }
-  if (aus) tickerSichtbar(false);
+  try { localStorage.removeItem("tickerAus"); } catch (e) { }
   const t = $("#ticker"); t.addEventListener("mouseenter", () => tickerHalt = true); t.addEventListener("mouseleave", () => tickerHalt = false);
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const schritt = jetzt => {
