@@ -447,7 +447,32 @@ function teamUidsSammeln(o, tiefe = 0) {
   if (o.gast && o.gast_uid > 0) TEAMUID[o.gast] = o.gast_uid;
   for (const k in o) if (o[k] && typeof o[k] === "object") teamUidsSammeln(o[k], tiefe + 1);
 }
+/** FM speichert Geld intern in Pfund (Gehälter pro Woche). Der Kurs zur Anzeige-Währung ergibt sich aus den
+ *  Gehältern, die FM selbst als Text liefert ("1,27Mio. €/J.") geteilt durch den Rohwert pro Woche x 52. */
+let KURS = 1;
+function waehrungUmrechnen() {
+  if (D._umgerechnet) return; D._umgerechnet = true;
+  const q = [];
+  (D.vereine || []).forEach(v => (v.spieler || []).forEach(sp => {
+    const roh = num(sp.gehalt_wert), txt = geld(sp.gehalt);
+    if (roh > 2000 && isFinite(txt) && txt > 0 && /\/\s*J/i.test(String(sp.gehalt || ""))) q.push(txt / (roh * 52));
+  }));
+  q.sort((a, b) => a - b);
+  if (q.length >= 5) KURS = q[Math.floor(q.length / 2)];
+  if (!(KURS > 0.2 && KURS < 5)) KURS = 1;
+  const um = (o, k, f = 1) => { if (o && o[k] != null && o[k] !== "" && isFinite(+o[k]) && +o[k] !== -1) o[k] = Math.round(+o[k] * KURS * f); };
+  const umWert = o => { if (o && o.wert != null && /^-?\d+(\.\d+)?$/.test(String(o.wert).trim())) o.wert = String(Math.round(+o.wert * KURS)); };
+  (D.vereine || []).forEach(v => {
+    ["kontostand", "transferbudget", "sponsoren", "nettoschulden", "transferschulden", "gesamtschulden"].forEach(k => um(v, k));
+    ["gehaltsbudget", "gehaltsbudget_rest", "gehaelter"].forEach(k => um(v, k, 52));   // pro Woche -> pro Jahr
+    ["transfers_einnahmen", "transfers_ausgaben"].forEach(k => um(v, k));
+    ["spieler", "verliehen"].forEach(f => (v[f] || []).forEach(sp => { umWert(sp); if (sp.attr_start && typeof sp.attr_start === "object") umWert(sp.attr_start); }));
+  });
+  (H.verlauf || []).forEach(sn => (sn.vereine || []).forEach(v => um(v, "kontostand")));
+  (H.ereignisse || []).forEach(umWert);
+}
 function vorbereiten() {
+  waehrungUmrechnen();
   V = (D.vereine || []);
   V.forEach(v => { VIDX[v.idx] = v; if (v.uid > 0) VUID[v.uid] = v; });
   M = (D.manager || []).filter(m => m.name && !(/^\(.*\)$/.test(m.name.trim()) && !(m.team >= 0)) && !(String(m.nation || "").startsWith("nation#") && !(m.alter > 0))).map((m, i) => {
