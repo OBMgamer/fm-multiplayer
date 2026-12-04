@@ -1327,6 +1327,7 @@ function wettbewerbStats(stats, teams) {
   const proTitel = new Map();
   Object.entries(stats).filter(([k, v]) => !k.startsWith("#") && Array.isArray(v) && v.length).forEach(([k, v]) => {
     const kz = stats["#" + k] || {}; const t = kz.StatValueHeaderLong || kz.StatValueHeader || k.split("|")[0];
+    if (/^Typ\d+$/.test(t)) return;   // Statistik ohne Überschrift von FM -> weglassen
     if (!proTitel.has(t)) proTitel.set(t, [k, v]);
   });
   const VORNE = teams ? ["Tore", "Gegentore", "Durchschnittlicher Ballbesitz", "Expected Goals", "Torschüsse", "Gelbe Karten", "Zuschauer", "Gewonnene Kopfbälle"]
