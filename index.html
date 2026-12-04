@@ -460,6 +460,15 @@ body{padding-bottom:44px}
 .tp-icon{font-size:11px;opacity:.7}
 .tp-leer{color:#9a9aa6;font-size:12px}
 
+
+/* Scrollleisten wie in FM: schmal, abgerundet, ohne Pfeile, Leiste unsichtbar */
+*{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.22) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22);border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(214,172,82,.7);background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none}
 </style>
 </head>
 <body>
