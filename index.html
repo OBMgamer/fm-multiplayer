@@ -469,6 +469,20 @@ body{padding-bottom:44px}
 ::-webkit-scrollbar-thumb:hover{background:rgba(214,172,82,.7);background-clip:padding-box}
 ::-webkit-scrollbar-corner{background:transparent}
 ::-webkit-scrollbar-button{display:none}
+
+/* Aufbau-Animation (dezent) */
+@keyframes aufbauKarte{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes aufbauZeile{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes aufbauBalken{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes aufbauKopf{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes aufbauTicker{from{transform:translateY(100%)}to{transform:none}}
+#inhalt.anim .karte{animation:aufbauKarte .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+#inhalt.anim tr.anim-zeile{animation:aufbauZeile .35s ease-out both}
+#inhalt.anim .balken i{transform-origin:left;animation:aufbauBalken .7s cubic-bezier(.2,.7,.2,1) both}
+header .kopf{animation:aufbauKopf .6s ease-out both}
+nav{animation:aufbauKopf .6s ease-out .1s both}
+.ticker{animation:aufbauTicker .5s ease-out .4s both}
+@media (prefers-reduced-motion:reduce){#inhalt.anim .karte,#inhalt.anim tr.anim-zeile,#inhalt.anim .balken i,header .kopf,nav,.ticker{animation:none}}
 </style>
 </head>
 <body>
@@ -724,6 +738,19 @@ function tickerStart() {
   };
   requestAnimationFrame(schritt);
 }
+// Aufbau-Animation beim Öffnen eines Tabs: Kästen nacheinander einblenden, Tabellenzeilen kurz nachziehen, Balken wachsen
+function aufbauAnimation(el) {
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  el.classList.remove("anim"); void el.offsetWidth; el.classList.add("anim");
+  [...el.querySelectorAll(".karte")].filter(k => !k.parentElement.closest(".karte")).forEach((k, i) => k.style.setProperty("--i", Math.min(i, 8)));
+  el.querySelectorAll(".karte").forEach(k => {
+    if (k.parentElement.closest(".karte .karte")) return;
+    const verz = (+k.style.getPropertyValue("--i") || 0) * 60;
+    [...k.querySelectorAll("tbody tr")].slice(0, 25).forEach((tr, j) => { tr.style.animationDelay = (verz + 120 + j * 18) + "ms"; tr.classList.add("anim-zeile"); });
+    k.querySelectorAll(".balken i").forEach(b => { b.style.animationDelay = (verz + 200) + "ms"; });
+  });
+  clearTimeout(el._animAus); el._animAus = setTimeout(() => el.classList.remove("anim"), 2500);
+}
 function zeige(hash) {
   try { tickerBauen(); } catch (e) { console.warn("Ticker", e); }
   let [id, arg] = String(hash || "").split("/"); arg = arg ? decodeURIComponent(arg) : "";
@@ -736,13 +763,13 @@ function zeige(hash) {
   if (id === "spieler") {
     document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === "kader"));
     el.classList.remove("breit");
-    try { seiteSpieler(el, +arg); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Das Spielerprofil konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+    try { seiteSpieler(el, +arg); aufbauAnimation(el); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Das Spielerprofil konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
     return;
   }
   const s = SEITEN.find(x => x[0] === id) || SEITEN[0];
   document.querySelectorAll("nav button").forEach(b => b.classList.toggle("an", b.dataset.id === s[0]));
   el.classList.toggle("breit", s[0] === "uebersicht");
-  try { s[2](el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
+  try { s[2](el); aufbauAnimation(el); minimierbar(el, s[0]); auswahlSortieren(); setTimeout(auswahlSortieren); verlinken(el); textVerlinken(el); linkBeobachten(el); } catch (e) { el.innerHTML = `<div class="karte leer">Dieser Bereich konnte nicht angezeigt werden (${esc(e.message)}).</div>`; console.error(e); }
   if (location.hash.slice(1) !== s[0]) history.replaceState(null, "", "#" + s[0]);
 }
 /** alle Auswahllisten alphabetisch; "Alle …"-Einträge bleiben oben, die Zeitungsausgaben bleiben chronologisch */
