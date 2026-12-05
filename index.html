@@ -483,6 +483,17 @@ header .kopf{animation:aufbauKopf .6s ease-out both}
 nav{animation:aufbauKopf .6s ease-out .1s both}
 .ticker{animation:aufbauTicker .5s ease-out .4s both}
 @media (prefers-reduced-motion:reduce){#inhalt.anim .karte,#inhalt.anim tr.anim-zeile,#inhalt.anim .balken i,header .kopf,nav,.ticker{animation:none}}
+
+.kaderkopf{display:grid;grid-template-columns:minmax(300px,1.15fr) 3fr;gap:16px;margin-bottom:16px;align-items:stretch}
+.kaderkopf .karte{margin:0}
+.kk-verein{display:flex;align-items:center;gap:18px}
+.kk-wappen{width:88px;height:88px;object-fit:contain;flex:none;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}
+.kk-text{min-width:0}
+.kk-name{font-family:var(--roemisch,inherit);font-size:22px;color:var(--gold2,#f3d58a);line-height:1.15}
+.kk-mgr{color:var(--text);margin:4px 0 2px}
+.kk-kacheln{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.kk-kacheln .karte{display:flex;flex-direction:column;justify-content:center}
+@media (max-width:1000px){.kaderkopf{grid-template-columns:1fr}.kk-kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1772,13 +1783,17 @@ function statWert(s, ...muster) {
   return NaN;
 }
 function seiteKader(el) {
-  el.innerHTML = `<div class="leiste" id="ka"></div><div class="raster r3" id="kz" style="margin-bottom:16px"></div><div class="karte"><h2>Spieler</h2><div id="kt"></div></div>`;
+  el.innerHTML = `<div class="leiste" id="ka"></div><div class="kaderkopf"><div class="karte kk-verein" id="kw"></div><div class="kk-kacheln" id="kz"></div></div><div class="karte"><h2>Spieler</h2><div id="kt"></div></div>`;
   vereinsAuswahl($("#ka"), v => {
     const uids = new Set((v.spieler || []).map(s => s.uid));
     const sp = (v.spieler || []).filter(s => s.name).concat((v.verliehen || []).filter(s => s.name && !uids.has(s.uid)).map(s => ({ ...s, _verliehen: true })));
     const wert = sp.reduce((a, s) => a + (geld(s.wert) || 0), 0);
     const mw = sp.map(s => geld(s.wert)).filter(isFinite);
     const alter = sp.map(s => s.alter).filter(a => a > 0);
+    const mg = mgrVonVerein(v.name), bild = BILD("vereine", v.uid);
+    $("#kw").innerHTML = `${bild ? `<img class="kk-wappen" src="${bild}" alt="">` : ""}<div class="kk-text"><div class="kk-name">${esc(v.name)}</div>${mg ? `<div class="kk-mgr">${esc(mg.name)}</div>` : ""}${v.liga ? `<div class="klein">${esc(v.liga)}${v.platz > 0 ? " · " + v.platz + ". Platz" : ""}</div>` : ""}</div>`;
+    grossLaden(v.uid, g => { const w = $("#kw .kk-wappen"); if (g.verein && w && $("#kw") && $("#kw").dataset.uid == v.uid) w.src = g.verein; });
+    $("#kw").dataset.uid = v.uid;
     $("#kz").innerHTML = [["Spieler", sp.length], ["Kaderwert", euro(wert)], ["Ø Alter", alter.length ? (alter.reduce((a, b) => a + b, 0) / alter.length).toFixed(1) : "–"], ["Wertvollster", mw.length ? esc(sp.find(s => geld(s.wert) === Math.max(...mw))?.name) : "–"]]
       .map(([l, w]) => `<div class="karte"><div class="klein">${l}</div><div class="gross">${w}</div></div>`).join("");
     sortTabelle($("#kt"), [
